@@ -2,6 +2,17 @@
 layout: default
 title: Orders
 ---
-<div class="scroll"><table><tr><th>Case number</th><th>Case</th><th>Date</th><th>Type</th></tr>
-{% for x in site.data.orders %}<tr><td>{{ x.number }}</td><td>{% if x.link %}<a href="{{ x.link }}">{{ x.case }}</a>{% else %}{{ x.case }}{% endif %}</td><td>{{ x.date }}</td><td>{{ x.info }}</td></tr>{% endfor %}
-</table></div>
+<div class="scroll"><table><thead><tr><th>Issued</th><th>Case number</th><th>Order</th><th>Party</th><th>Judge</th><th>Status</th><th>Document</th></tr></thead><tbody id="o"></tbody></table></div><p id="m">Loading orders…</p>
+<script>
+const url={{ site.filing_endpoint | jsonify }},m=document.getElementById('m');
+fetch(url).then(r=>r.json()).then(d=>{
+  m.textContent=d.orders.length?'':'No public orders.';
+  for(const o of d.orders.reverse()){
+    const tr=document.createElement('tr');
+    for(const v of [o.filed,o.case,o.type,o.user,o.judge,o.status]){const td=document.createElement('td');td.textContent=v||'—';tr.append(td)}
+    const td=document.createElement('td');
+    if(/^https:\/\//i.test(o.link)){const a=document.createElement('a');a.href=o.link;a.target='_blank';a.rel='noopener';a.textContent='View';td.append(a)}else td.textContent='Paperless';
+    tr.append(td);document.getElementById('o').append(tr);
+  }
+}).catch(()=>m.textContent='Could not load orders. Refresh to try again.');
+</script>

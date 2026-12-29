@@ -2,7 +2,7 @@
 layout: default
 title: Docket
 ---
-<div class="desk"><div class="icons"><a href="#"><span>🗀</span>Case Management</a><a href="{{ '/orders.html' | relative_url }}"><span>🗎</span>Orders</a><a href="{{ '/opinions.html' | relative_url }}"><span>⚖</span>Opinions</a><a href="{{ '/rules.html' | relative_url }}"><span>🕮</span>Local Rules</a></div>
+<div class="desk"><div class="icons"><a href="#" id="navcases"><span>🗀</span>Case Management</a><a href="{{ '/orders.html' | relative_url }}"><span>🗎</span>Orders</a><a href="#" id="navwar"><span>⚠</span>Active Warrants</a></div>
 <div class="win"><div class="bar" id="title">🗀 Case Management</div><div class="bar"><input id="q" placeholder="Case number or name" aria-label="Case number or name"><button id="search">Search</button> <button id="refresh">Refresh</button> <button id="login">Staff sign in</button> <span id="tools" hidden><button id="norder">New order</button> <button id="ncase">New case</button> </span></div>
 <div class="panes"><div class="list"><table><thead><tr><th>Case</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div><div id="detail">Loading docket…</div></div>
 <div class="bar" id="who">Public access · {{ site.title }}</div></div></div>
@@ -14,21 +14,24 @@ const $=id=>document.getElementById(id);
 const el=(t,s='',c='')=>{const e=document.createElement(t);e.textContent=s;e.className=c;return e};
 const btn=(s,fn,c='')=>{const b=el('button',s,c);b.type='button';b.onclick=fn;return b};
 const post=async d=>(await fetch(url,{method:'POST',body:new URLSearchParams(d)})).json();
-let db={parties:[],cases:[],orders:[],entries:[]},me=null,key='',sel='',view='Orders';
-const names=c=>c.parties.split(',').map(x=>x.trim()).filter(Boolean);
-const party=u=>db.parties.find(p=>p.user===u)||{user:u};
-const casesOf=u=>db.cases.filter(c=>names(c).includes(u));
+let db={cases:[],orders:[],entries:[]},me=null,key='',sel='',view='Docket Entries',warrants=false;
+const names=c=>(c.parties||'').split(',').map(x=>x.trim()).filter(Boolean);
+const hidden=c=>c.sealed==='Yes'&&!me;
+const title=c=>hidden(c)?'Sealed Case':c.number+' '+c.name;
+const doc=u=>{if(!/^https:\/\//i.test(u||''))return '';const a=el('a','View document');a.href=u;a.target='_blank';a.rel='noopener';return a};
 function table(head,rows){
   const t=el('table'),h=el('tr');head.forEach(x=>h.append(el('th',x)));t.append(h);
   rows.forEach(r=>{const tr=el('tr');r.forEach(x=>{const td=el('td');td.append(x||'—');tr.append(td)});t.append(tr)});
   const w=el('div','','scroll');w.append(t);return w;
 }
-const found=()=>{const q=$('q').value.trim().toLowerCase();return db.cases.filter(c=>(c.number+' '+c.name).toLowerCase().includes(q))};
+const found=()=>{const q=$('q').value.trim().toLowerCase();return db.cases.filter(c=>title(c).toLowerCase().includes(q))};
 function list(){
   $('rows').replaceChildren(...found().map(c=>{
     const tr=el('tr','',c.number===sel?'on':'');tr.dataset.u=c.number;tr.tabIndex=0;
-    const td=el('td');td.append(el('strong',c.number),el('div',c.name));tr.append(td,el('td',c.status));
-    tr.onclick=tr.onkeydown=()=>{sel=c.number;render()};return tr;
+    const td=el('td');
+    if(hidden(c))td.append(el('strong','Sealed Case'));else td.append(el('strong',c.number),el('div',c.name+(c.sealed==='Yes'?' (sealed)':'')));
+    tr.append(td,el('td',hidden(c)?'Sealed':c.status));
+    tr.onclick=tr.onkeydown=()=>{sel=c.number;warrants=false;render()};return tr;
   }));
 }
 function render(){
@@ -37,52 +40,59 @@ function render(){
   $('who').textContent=me?'Signed in: '+me.name+' ('+me.role+')':'Public access';
   $('login').textContent=me?'Sign out':'Staff sign in';
   const c=db.cases.find(x=>x.number===sel);
-  $('title').textContent='🗀 Case Management'+(c?' — '+c.number+' '+c.name:'');
+  if(warrants){
+    $('title').textContent='⚠ Active Warrants';
+    const open=db.cases.filter(x=>x.sealed!=='Yes').map(x=>x.number);
+    const w=db.orders.filter(o=>o.status==='Outstanding'&&/^(Arrest|Search) warrant$/.test(o.type)&&open.includes(o.case));
+    $('detail').replaceChildren(w.length?table(['Type','Subject','Case','Issued','Judge','Charges',''],w.map(o=>[o.type,o.user,o.case,o.filed,o.judge,o.charges,doc(o.link)])):el('p','No active public warrants.'));
+    return;
+  }
+  $('title').textContent='🗀 Case Management'+(c?' — '+title(c):'');
   if(!c){$('detail').textContent='No case open. Select a case or search by case number or name.';return}
+  if(hidden(c)){$('detail').replaceChildren(el('h2','Sealed Case'),el('p','Only court staff can view this case.'));return}
   const orders=db.orders.filter(o=>o.case===c.number);
-  const out=orders.filter(o=>o.status==='Outstanding').map(o=>o.type+' ('+o.user+')').join(', ');
-  const card=el('div','','card'),info=el('div'),facts=el('div','','facts');
-  [['Case number',c.number],['Status',c.status],['Filed',c.filed],['Parties',c.parties],['Outstanding',out],['Notes',c.notes]]
-    .forEach(([k,v])=>facts.append(el('b',k),el('span',v||'—',k==='Outstanding'&&v?'red':'')));
-  info.append(el('strong',c.name),facts);info.style.flex=1;
-  card.append(info);
+  const card=el('div','','card'),facts=el('div','','facts'),info=el('div');
+  [['Case number',c.number],['Status',c.status],['Filed',c.filed],['Parties',c.parties],['Sealed',c.sealed||'No'],['Notes',c.notes]]
+    .forEach(([k,v])=>facts.append(el('b',k),el('span',v||'—')));
+  info.append(el('strong',c.name),facts);info.style.flex=1;card.append(info);
   if(me)card.append(btn('Edit case',()=>form('cases',c,c.number)));
   const tabs=el('div','','tabs');
-  ['Orders','Custody / Bond','Docket Entries'].forEach(t=>tabs.append(btn(t,()=>{view=t;render()},t===view?'on':'')));
-  let body=el('div');
+  ['Docket Entries','Orders'].forEach(t=>tabs.append(btn(t,()=>{view=t;render()},t===view?'on':'')));
+  const body=el('div'),linker=(t,id)=>btn('Set link',()=>form(t,{},'',id));
   if(view==='Orders'){
-    body.append(table(['Filed','Type','Party','Ref','Judge','Status',''],orders.map(o=>[o.filed,o.type,o.user,o.ref,o.judge,el('span',o.status,o.status==='Outstanding'?'red':''),
-      me&&me.role==='judge'&&o.status==='Outstanding'?btn('Vacate',()=>vacate(o.ref)):' '])),
-      ...orders.map(o=>el('p',o.ref+' · Charges: '+(o.charges||'—')+' · Reason: '+(o.reason||'—'))));
-  }else if(view==='Custody / Bond'){
-    body.append(table(['Party','User ID','Location','Custody','Bond','Pending',''],names(c).map(u=>{const p=party(u);
-      return [u,p.userid,p.location,p.custody,p.bond,p.pending,me?btn('Edit',()=>form('parties',p,db.parties.includes(p)?u:'')):' ']})));
+    body.append(table(['Filed','Type','Party','Judge','Status','Document',''],orders.map(o=>{
+      const acts=el('span');
+      if(me&&me.role==='judge'){acts.append(linker('orders',o.ref));if(o.status==='Outstanding')acts.append(btn('Vacate',()=>vacate(o.ref)))}
+      return [o.filed,o.type,o.user,o.judge,o.status,doc(o.link),acts];
+    })),...orders.map(o=>el('p',o.ref+' · Charges: '+(o.charges||'—')+' · Reason: '+(o.reason||'—'))));
   }else{
-    body.append(table(['Date','Party','Entry'],db.entries.filter(x=>x.case===c.number).map(x=>[x.date,x.user,x.text])));
+    body.append(table(['Date','Party','Entry','Document',''],db.entries.filter(x=>x.case===c.number).map(x=>[x.date,x.user,x.text,doc(x.link),me?linker('entries',x.id):' '])));
     if(me)body.append(btn('New entry',()=>form('entries',{case:c.number,user:names(c)[0]})));
   }
   $('detail').replaceChildren(card,tabs,body);
 }
+const LINK='Document link (leave blank if paperless)';
 const F={
-  parties:{user:'Username',userid:'Roblox user ID',location:['In the city','Not in the city'],custody:['Not in custody','In custody','Released on bond','Not in the city'],bond:'Bond',pending:'Pending'},
-  cases:{number:'Case number',name:'Case name',parties:'Parties (usernames, comma separated)',status:['Open','Closed'],filed:'Date filed',notes:'Public notes'},
-  orders:{user:'Username',case:'Case number',type:['Arrest warrant','Search warrant','Detention order','Release order','Other order'],charges:'Charges',reason:'Reason'},
-  entries:{user:'Username',case:'Case number',text:'Entry'}
+  cases:{number:'Case number',name:'Case name',parties:'Parties (usernames, comma separated)',status:['Open','Closed'],sealed:['No','Yes'],filed:'Date filed',notes:'Notes'},
+  orders:{user:'Username',case:'Case number',type:['Arrest warrant','Search warrant','Detention order','Release order','Other order'],charges:'Charges',reason:'Reason',link:LINK},
+  entries:{user:'Username',case:'Case number',text:'Entry',link:LINK},
+  link:{link:LINK}
 };
-function form(table,data={},original=''){
-  const f=el('form');
-  for(const k in F[table]){
-    const v=F[table][k],list=Array.isArray(v),l=el('label',list?k[0].toUpperCase()+k.slice(1):v),i=el(list?'select':'input');
-    i.name=k;if(list)v.forEach(o=>i.append(el('option',o)));
-    i.value=data[k]||(list?v[0]:'');i.required=['user','number','name','parties','text'].includes(k);
-    if(k==='number'&&original||k==='case')i.readOnly=true;
+function form(table,data={},original='',id=''){
+  const f=el('form'),fields=F[id?'link':table];
+  for(const k in fields){
+    const v=fields[k],opts=Array.isArray(v),l=el('label',opts?k[0].toUpperCase()+k.slice(1):v),i=el(opts?'select':'input');
+    i.name=k;if(opts)v.forEach(o=>i.append(el('option',o)));
+    if(k==='link'){i.type='url';if(id)i.value=(db[table].find(x=>(x.ref||x.id)===id)||{}).link||''}else i.value=data[k]||(opts?v[0]:'');
+    i.required=['number','name','parties','text'].includes(k);
+    i.readOnly=k==='case'||(k==='number'&&!!original);
     l.append(i);f.append(l);
   }
   const b=el('button','Save'),m=el('p');f.append(b,' ',btn('Cancel',render),m);
   f.onsubmit=async e=>{
     e.preventDefault();b.disabled=true;m.textContent='Saving…';
     try{
-      const r=await post({...Object.fromEntries(new FormData(f)),action:'save',table,key,original});
+      const r=await post({...Object.fromEntries(new FormData(f)),action:id?'link':'save',table,key,original,id});
       if(r.ok){await load();return}
       m.textContent=r.error;
     }catch(x){m.textContent='Could not confirm the save. Refresh before trying again.'}
@@ -92,25 +102,27 @@ function form(table,data={},original=''){
 }
 async function vacate(ref){
   $('who').textContent='Vacating '+ref+'…';
-  try{const r=await post({action:'vacate',table:'orders',ref,key});if(r.ok){await load();$('who').textContent='Order vacated.'}else $('who').textContent=r.error}
+  try{const r=await post({action:'vacate',table:'orders',ref,key});if(r.ok)await load();else $('who').textContent=r.error}
   catch(x){$('who').textContent='Could not confirm. Press Refresh.'}
 }
 async function load(){
   if(!url){$('detail').textContent='The docket is not connected yet.';return}
-  try{db=await(await fetch(url)).json();render()}
+  try{const r=key?await post({action:'read',key}):await(await fetch(url)).json();if(!r.ok)throw 0;db=r;render()}
   catch(x){$('detail').textContent='Could not load the docket. Press Refresh.'}
 }
 $('login').onclick=()=>{
-  if(me){me=null;key='';render();return}
+  if(me){me=null;key='';db={cases:[],orders:[],entries:[]};render();load();return}
   const i=el('input'),m=el('p');i.type='password';i.placeholder='Access key';
   $('detail').replaceChildren(i,btn('Sign in',async()=>{
     try{const r=await post({action:'login',key:i.value.trim()});
-      if(r.ok){key=i.value.trim();me=r;render()}else m.textContent=r.error}
+      if(r.ok){key=i.value.trim();me=r;await load()}else m.textContent=r.error}
     catch(x){m.textContent='Could not reach the sign-in service.'}
   }),m);
 };
-$('norder').onclick=()=>{const c=db.cases.find(x=>x.number===sel);if(c)form('orders',{case:c.number,user:names(c)[0]});else $('who').textContent='Open a case first.'};
+$('norder').onclick=()=>{const c=db.cases.find(x=>x.number===sel);if(c&&!warrants)form('orders',{case:c.number,user:names(c)[0]});else $('who').textContent='Open a case first.'};
 $('ncase').onclick=()=>form('cases');
-$('search').onclick=()=>{const q=$('q').value.trim().toLowerCase();const m=found().find(c=>c.number.toLowerCase()===q)||found()[0];if(m)sel=m.number;render()};
+$('navcases').onclick=e=>{e.preventDefault();warrants=false;render()};
+$('navwar').onclick=e=>{e.preventDefault();warrants=true;render()};
+$('search').onclick=()=>{const m=found()[0];if(m){sel=m.number;warrants=false}render()};
 $('q').oninput=list;$('refresh').onclick=load;load();
 </script>
