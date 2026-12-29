@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather&family=Open+Sans:wght@400;700&display=swap">
 <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}"></head><body>
 <header><div class="wrap brand"><img src="{{ '/assets/emblem.svg' | relative_url }}" alt="">
-<div><div>ROBLOX ROLEPLAY DISTRICT COURT</div><a href="{{ '/' | relative_url }}">{{ site.title }}</a>
+<div><div>UNITED STATES DISTRICT COURT</div><a href="{{ '/' | relative_url }}">{{ site.title }}</a>
 <div class="small">{{ site.chief_judge }}, Chief Judge | {{ site.clerk }}, Clerk of Court</div></div></div></header>
 <nav class="wrap">{% assign links = "Home:/,Docket:/docket.html,Opinions:/opinions.html,Orders:/orders.html,E-Filing:/filing.html,Rules:/rules.html,Judges:/judges.html,In the News:/news.html" | split: "," %}{% for l in links %}{% assign p = l | split: ":" %}<a href="{{ p[1] | relative_url }}">{{ p[0] }}</a>{% endfor %}</nav>
 <main class="wrap">{% unless page.url == "/" %}<h1>{{ page.title }}</h1>{% endunless %}{{ content }}
