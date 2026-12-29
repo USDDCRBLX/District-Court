@@ -16,6 +16,12 @@ title: E-Filing
 <aside class="panel"><h2>Your filing status</h2><p>Filings made in this browser are listed here. Keep your reference private.</p>
 <input id="ref" placeholder="Add a reference (F-…)" aria-label="Filing reference"><button id="add" type="button">Check status</button><div id="stat"></div></aside></div>
 <style>.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;align-items:start}</style>
+<dialog id="receipt" aria-labelledby="rt">
+<h2 id="rt">Document filed</h2><p>Your case reference:</p><input id="code" readonly aria-label="Case reference">
+<button type="button" id="copy">Copy reference</button> <span id="copied" role="status"></span>
+<p><strong>Save this reference now.</strong> If you leave this page without it, you could lose access to updates on your filing.</p>
+<button type="button" id="okay">Okay</button></dialog>
+<style>dialog{max-width:420px;border:1px solid #999;padding:20px;box-shadow:0 8px 30px #0007}dialog::backdrop{background:#0008}</style>
 <script>
 const url={{ site.filing_endpoint | jsonify }},f=document.getElementById('f'),msg=document.getElementById('msg');
 const $=id=>document.getElementById(id);
@@ -35,13 +41,25 @@ async function status(){
 }
 $('add').onclick=()=>{const v=$('ref').value.trim();if(v){keep(v);$('ref').value='';status()}};
 status();
+function receipt(ref){
+  $('code').value=ref;$('copied').textContent='';$('receipt').showModal();
+}
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('code').value);$('copied').textContent='Copied.'}
+  catch(x){$('code').select();$('copied').textContent='Press Ctrl + C to copy.'}
+};
+// Only the Okay button closes the box
+let okayed=false;
+$('receipt').addEventListener('cancel',e=>e.preventDefault());
+$('receipt').addEventListener('close',()=>{if(!okayed)$('receipt').showModal();okayed=false});
+$('okay').onclick=()=>{okayed=true;$('receipt').close()};
 f.onsubmit=async e=>{
   e.preventDefault();
   if(!url){msg.textContent='Filing is not connected yet.';return}
   const b=f.querySelector('button');b.disabled=true;msg.textContent='Filing…';
   try{
     const r=await(await fetch(url,{method:'POST',body:new URLSearchParams(new FormData(f))})).json();
-    if(!r.ok)throw 0;f.reset();msg.textContent='Document filed. Your reference is '+r.ref;keep(r.ref);status();
+    if(!r.ok)throw 0;f.reset();msg.textContent='Document filed. Your reference is '+r.ref;keep(r.ref);status();receipt(r.ref);
   }catch(x){msg.textContent='Could not confirm the filing. Check with the clerk before trying again.'}
   b.disabled=false;
 };

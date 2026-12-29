@@ -54,6 +54,7 @@ function render(){
   const c=db.cases.find(x=>x.number===sel);
   $('navfil').style.display=me?'block':'none';
   if(!me)fil=false;
+  document.querySelector('.list').style.display=cal||warrants?'none':'';
   if(fil){pending();return}
   if(cal){calendar();return}
   if(warrants){
