@@ -15,6 +15,7 @@ const el=(t,s='',c='')=>{const e=document.createElement(t);e.textContent=s;e.cla
 const btn=(s,fn,c='')=>{const b=el('button',s,c);b.type='button';b.onclick=fn;return b};
 const post=async d=>(await fetch(url,{method:'POST',body:new URLSearchParams(d)})).json();
 let db={cases:[],orders:[],entries:[],events:[]},me=null,key='',sel='',view='Docket Entries',warrants=false,cal=false;
+const mark=o=>el('span',o.status,o.status==='Outstanding'?'red':'');
 const names=c=>(c.parties||'').split(',').map(x=>x.trim()).filter(Boolean);
 const hidden=c=>c.sealed==='Yes'&&!me;
 const title=c=>hidden(c)?'Sealed Case':c.number+' '+c.name;
@@ -65,10 +66,14 @@ function render(){
     body.append(table(['Filed','Type','Party','Judge','Status','Document',''],orders.map(o=>{
       const acts=el('span');
       if(me&&me.role==='judge'){acts.append(linker('orders',o.ref));if(o.status==='Outstanding')acts.append(btn('Vacate',()=>vacate(o.ref)))}
-      return [o.filed,o.type,o.user,o.judge,o.status,doc(o.link),acts];
+      return [o.filed,o.type,o.user,o.judge,mark(o),doc(o.link),acts];
     })),...orders.map(o=>el('p',o.ref+' · Charges: '+(o.charges||'—')+' · Reason: '+(o.reason||'—'))));
   }else{
-    body.append(table(['Date','Party','Entry','Document',''],db.entries.filter(x=>x.case===c.number).map(x=>[x.date,x.user,x.text,doc(x.link),me?linker('entries',x.id):' '])));
+    const rows=db.entries.filter(x=>x.case===c.number).map(x=>({date:x.date,cells:[x.date,x.user,x.text,' ',doc(x.link),me?linker('entries',x.id):' ']}))
+      .concat(orders.filter(o=>/warrant$/i.test(o.type)).map(o=>({date:o.filed,cells:[o.filed,o.user,o.type+' issued by '+o.judge+(o.charges?': '+o.charges:''),mark(o),doc(o.link),me&&me.role==='judge'?linker('orders',o.ref):' ']})));
+    // Dates are dd/mm/yyyy hh:mm, so reorder them to sort oldest first
+    const when=r=>(r.date||'').replace(/^(\d\d)\/(\d\d)\/(\d{4})/,'$3$2$1');
+    body.append(table(['Date','Party','Entry','Status','Document',''],rows.sort((x,y)=>when(x).localeCompare(when(y))).map(r=>r.cells)));
     if(me)body.append(btn('New entry',()=>form('entries',{case:c.number,user:names(c)[0]})));
   }
   $('detail').replaceChildren(card,tabs,body);
