@@ -4,5 +4,5 @@ discord_url: "https://discord.gg/YOUR-INVITE"
 exclude: [extras, README.md]
 # Paste your Apps Script web app address (ends in /exec)
 filing_endpoint: "https://script.google.com/macros/s/AKfycbyWOjUA9ytwKX55HeciQXYqNuemjgHEU8baDR_Vtcs7kKTAtiuF0Bmlf5mAziaW5EiiPA/exec"
-chief_judge: "Chief Judge Username"
-clerk: "Clerk Username"
+chief_judge: "Chief Judge General_Typhoon"
+clerk: "Clerk 42PXA"
