@@ -1,0 +1,7 @@
+---
+layout: default
+title: Opinions
+---
+<div class="scroll"><table><tr><th>Case number</th><th>Case</th><th>Date</th><th>Judge</th></tr>
+{% for x in site.data.opinions %}<tr><td>{{ x.number }}</td><td>{% if x.link %}<a href="{{ x.link }}">{{ x.case }}</a>{% else %}{{ x.case }}{% endif %}</td><td>{{ x.date }}</td><td>{{ x.info }}</td></tr>{% endfor %}
+</table></div>

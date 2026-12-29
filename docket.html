@@ -1,0 +1,24 @@
+---
+layout: default
+title: Docket
+---
+<div class="desk"><div class="icons"><a href="#"><span>🗀</span>Case Management</a><a href="{{ '/orders.html' | relative_url }}"><span>🗎</span>Orders</a><a href="{{ '/opinions.html' | relative_url }}"><span>⚖</span>Opinions</a><a href="{{ '/rules.html' | relative_url }}"><span>🕮</span>Local Rules</a></div>
+<div class="win"><div class="bar">🗀 Case Management</div><div class="bar"><input id="q" placeholder="User name" aria-label="User name"><button id="go">Search</button></div>
+<div class="panes"><div class="list"><table><thead><tr><th>Party</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div><div id="detail">No case open. Select a party or search by user name.</div></div>
+<div class="bar">Public access · {{ site.title }}</div></div></div>
+<script>
+const parties={{ site.data.parties | jsonify }};
+const $=id=>document.getElementById(id);
+const el=(t,s)=>{const e=document.createElement(t);e.textContent=s;return e};
+function open(p,tr){
+  document.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));tr.classList.add('on');
+  $('detail').replaceChildren(el('h2',p.user),...(p.cases.length?p.cases.map(c=>el('p',c.number+' | '+c.name+' | filed '+c.filed)):[el('p','No cases on record.')]));
+}
+function draw(){
+  const q=$('q').value.trim().toLowerCase();
+  const found=parties.filter(p=>p.user.toLowerCase().includes(q));
+  $('rows').replaceChildren(...found.map(p=>{const tr=document.createElement('tr');tr.dataset.u=p.user;tr.tabIndex=0;tr.append(el('td',p.user),el('td',p.status));tr.onclick=tr.onkeydown=()=>open(p,tr);return tr}));
+  $('detail').textContent=found.length?'No case open. Select a party or search by user name.':'No party matches that user name.';
+}
+$('go').onclick=draw;$('q').oninput=draw;draw();
+</script>

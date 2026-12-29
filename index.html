@@ -1,0 +1,10 @@
+---
+layout: default
+title: Home
+---
+<div class="alert">This court exists only inside a Roblox roleplay. Never enter real personal information.</div>
+<div class="row"><div class="links"><a href="{{ '/docket.html' | relative_url }}">Case Locator »</a><a href="{{ '/filing.html' | relative_url }}">E-Filing »</a><a href="{{ '/rules.html' | relative_url }}">Local Rules »</a><a href="{{ site.discord_url }}">Court Discord »</a></div>
+<div><h2>Mission statement</h2><p>To hear cases fairly and promptly for the roleplay community.</p></div></div>
+<div class="row"><div class="panel"><h2>Recent opinions</h2>{% for o in site.data.opinions limit:3 %}<p><a href="{{ o.link }}">{{ o.case }}</a><br>{{ o.date }}</p>{% endfor %}</div>
+<div class="panel"><h2>Hours of operation</h2><p>Set your court's session times here.</p></div>
+<div class="panel"><h2>Announcements</h2><p>December 29, 2026<br><a href="{{ '/news.html' | relative_url }}">Court website launched</a></p></div></div>

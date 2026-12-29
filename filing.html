@@ -1,0 +1,27 @@
+---
+layout: default
+title: E-Filing
+---
+<p>Share your document so anyone with the link can view it, then file it here.</p>
+<form id="f">
+<label>Roblox username<input name="username" required maxlength="40"></label>
+<label>Case number, if you have one<input name="case_number" maxlength="40"></label>
+<label>Parties<input name="parties" required maxlength="200"></label>
+<label>Document type<select name="type"><option>Complaint</option><option>Motion</option><option>Response</option><option>Other</option></select></label>
+<label>Document link<input name="link" type="url" required maxlength="500"></label>
+<label>Notes<textarea name="notes" maxlength="900"></textarea></label>
+<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button>File document</button><p id="msg" role="status"></p></form>
+<script>
+const url={{ site.filing_endpoint | jsonify }},f=document.getElementById('f'),msg=document.getElementById('msg');
+f.onsubmit=async e=>{
+  e.preventDefault();
+  if(!url){msg.textContent='Filing is not connected yet.';return}
+  const b=f.querySelector('button');b.disabled=true;msg.textContent='Filing…';
+  try{
+    const r=await(await fetch(url,{method:'POST',body:new URLSearchParams(new FormData(f))})).json();
+    if(!r.ok)throw 0;f.reset();msg.textContent='Document filed.';
+  }catch(x){msg.textContent='Could not confirm the filing. Check with the clerk before trying again.'}
+  b.disabled=false;
+};
+</script>
