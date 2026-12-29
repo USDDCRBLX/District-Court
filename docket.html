@@ -54,7 +54,7 @@ function render(){
   const c=db.cases.find(x=>x.number===sel);
   $('navfil').style.display=me?'block':'none';
   if(!me)fil=false;
-  document.querySelector('.list').style.display=cal||warrants?'none':'';
+  document.querySelector('.list').style.display=cal||warrants||fil?'none':'';
   if(fil){pending();return}
   if(cal){calendar();return}
   if(warrants){
@@ -206,8 +206,8 @@ function pending(){
   $('title').textContent='Pending Filings';
   const rows=db.filings.filter(f=>done===(f.status==='Approved'||f.status==='Rejected'));
   const toggle=btn(done?'Show awaiting review':'Show decided',()=>{done=!done;render()});
-  $('detail').replaceChildren(toggle,rows.length?table(['Received','Filer','Case','Type','Status','Document',''],
-    rows.map(f=>[f.date,f.username,f.case,f.type,f.status,doc(f.link),done?f.comment:btn('Review',()=>review(f))])):el('p',done?'No decided filings.':'No filings awaiting review.'));
+  $('detail').replaceChildren(toggle,rows.length?table(['Received','Filer','Case','Reference','Type','Status','Document',''],
+    rows.map(f=>[f.date,f.username,f.case,f.id,f.type,f.status,doc(f.link),done?f.comment:btn('Review',()=>review(f))])):el('p',done?'No decided filings.':'No filings awaiting review.'));
 }
 function review(f){
   const box=el('div'),num=el('input'),com=el('textarea'),m=el('p','','red');num.value=f.case;com.value=f.comment;com.maxLength=500;

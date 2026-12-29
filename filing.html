@@ -35,7 +35,9 @@ async function status(){
     const r=await(await fetch(url,{method:'POST',body:new URLSearchParams({action:'status',refs:refs.join(',')})})).json();
     if(!r.ok)throw 0;
     s.replaceChildren(...r.filings.reverse().map(x=>{const d=document.createElement('p');d.style.whiteSpace='pre-line';
-      d.textContent=x.type+(x.case?' in '+x.case:'')+' — '+x.status+'\n'+x.date+' · '+x.id+(x.comment?'\nCourt staff: '+x.comment:'');return d}));
+      const b=document.createElement('button');b.type='button';b.textContent='Clear';b.style.cssText='margin-left:8px;padding:0 8px;font-size:.85em';
+      b.onclick=()=>{refs=refs.filter(r=>r!==x.id);try{localStorage.setItem('filings',JSON.stringify(refs))}catch(e){}status()};
+      d.append(x.type+(x.case?' in '+x.case:'')+' — '+x.status+'\n'+x.date+' · '+x.id,b,x.comment?'\nCourt staff: '+x.comment:'');return d}));
     if(!r.filings.length)s.textContent='No filing found for that reference.';
   }catch(x){s.textContent='Could not load status. Refresh to try again.'}
 }
