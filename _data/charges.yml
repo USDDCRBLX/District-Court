@@ -1,0 +1,135 @@
+# One line per charge, taken from the FCC Part B Trello
+- { code: "§ 1001", title: "Criminal Attempt" }
+- { code: "§ 1002", title: "Criminal Facilitation" }
+- { code: "§ 1003", title: "Criminal Solicitation" }
+- { code: "§ 1004", title: "Criminal Conspiracy" }
+- { code: "§ 1006", title: "Regulatory Offenses" }
+- { code: "§ 1101", title: "Treason" }
+- { code: "§ 1102", title: "Participating in or Facilitating War Against the United States Within Its Territory" }
+- { code: "§ 1103", title: "Armed Insurrection" }
+- { code: "§ 1104", title: "Para-Military Activities" }
+- { code: "§ 1105", title: "Sabotage" }
+- { code: "§ 1106", title: "Recklessly Impairing Military Effectiveness" }
+- { code: "§ 1107", title: "Intentionally Impairing Defense Functions" }
+- { code: "§ 1110", title: "Causing Insubordination in the Armed Forces" }
+- { code: "§ 1111", title: "Impairing Military Effectiveness by False Statement" }
+- { code: "§ 1112", title: "Aiding Escape of Prisoner of War or Enemy Alien" }
+- { code: "§ 1113", title: "Espionage" }
+- { code: "§ 1114", title: "Mishandling National Security Information" }
+- { code: "§ 1115", title: "Misuse of Classified Communications Intelligence" }
+- { code: "§ 1116", title: "Communication of Classified Information by Public Servant" }
+- { code: "§ 1117", title: "Prohibited Recipients Obtaining Information" }
+- { code: "§ 1118", title: "Harboring or Concealing National Security Offenders" }
+- { code: "§ 1119", title: "Aiding Deserters" }
+- { code: "§ 1120", title: "Wartime Censorship of Communications" }
+- { code: "§ 1121", title: "Foreign Terrorist Organization Membership" }
+- { code: "§ 1201", title: "Military Expeditions Against Friendly Powers" }
+- { code: "§ 1202", title: "Conspiracy to Commit Offenses Against a Friendly Nation" }
+- { code: "§ 1203", title: "Unlawful Recruiting for and Enlistment in Foreign Armed Forces" }
+- { code: "§ 1214", title: "Unlawful Employment of an Alien" }
+- { code: "§ 1224", title: "Obtaining Naturalization or Evidence of Citizenship by Deception" }
+- { code: "§ 1301", title: "Physical Obstruction of Government Function" }
+- { code: "§ 1302", title: "Preventing Arrest or Discharge of other Duties" }
+- { code: "§ 1303", title: "Hindering Law Enforcement" }
+- { code: "§ 1304", title: "Aiding Consummation of Crime" }
+- { code: "§ 1305", title: "Failure to Appear After Arrest; Bail Jumping" }
+- { code: "§ 1306", title: "Escape" }
+- { code: "§ 1307", title: "Public Servants Permitting Escape" }
+- { code: "§ 1308", title: "Inciting or Leading Riot in Detention Facilities" }
+- { code: "§ 1309", title: "Introducing or Possessing Contraband Useful for Escape" }
+- { code: "§ 1310", title: "Flight to Avoid Prosecution or Giving Testimony" }
+- { code: "§ 1311", title: "Stolen Valor" }
+- { code: "§ 1312", title: "Law Enforcement Officer Facial Obstruction Prohibition" }
+- { code: "§ 1321", title: "Tampering with Witnesses and Informants in Proceedings" }
+- { code: "§ 1322", title: "Tampering with Informants in Criminal Investigations" }
+- { code: "§ 1323", title: "Tampering with Physical Evidence" }
+- { code: "§ 1324", title: "Harassment of and Communication with Jurors" }
+- { code: "§ 1325", title: "Demonstrating to Influence Judicial Proceedings" }
+- { code: "§ 1326", title: "Eavesdropping on Jury Deliberations" }
+- { code: "§ 1327", title: "Nondisclosure of Retainer in Criminal Matter" }
+- { code: "§ 1341", title: "Criminal Contempt" }
+- { code: "§ 1342", title: "Failure to Appear as Witness, to Produce Information or to be Sworn" }
+- { code: "§ 1343", title: "Refusal to Testify" }
+- { code: "§ 1344", title: "Hindering Proceedings by Disorderly Conduct" }
+- { code: "§ 1345", title: "Disobedience of Judicial Order" }
+- { code: "§ 1346", title: "Soliciting Obstruction of Proceedings" }
+- { code: "§ 1351", title: "Perjury" }
+- { code: "§ 1352", title: "False Statements" }
+- { code: "§ 1353", title: "False Statement Obstructing the Foreign Relations of the United States" }
+- { code: "§ 1354", title: "False Reports to Security Officials" }
+- { code: "§ 1356", title: "Tampering with Public Records" }
+- { code: "§ 1361", title: "Bribery" }
+- { code: "§ 1362", title: "Unlawful Rewarding of Public Servants" }
+- { code: "§ 1363", title: "Unlawful Compensation for Assistance in Government Matters" }
+- { code: "§ 1364", title: "Trading in Public Office and Political Endorsements" }
+- { code: "§ 1365", title: "Trading in Special Influence" }
+- { code: "§ 1366", title: "Threatening Public Servants" }
+- { code: "§ 1367", title: "Retaliation" }
+- { code: "§ 1371", title: "Disclosure of Confidential Information Provided to Government" }
+- { code: "§ 1372", title: "Speculation or Wagering on Official Action or Information" }
+- { code: "§ 1381", title: "Impersonating Officials" }
+- { code: "§ 1401", title: "Reckless Driving" }
+- { code: "§ 1402", title: "Aggravated Reckless Driving" }
+- { code: "§ 1403", title: "Fleeing from a Law Enforcement Officer in a Motor Vehicle" }
+- { code: "§ 1501", title: "Conspiracy Against Rights of Citizens" }
+- { code: "§ 1502", title: "Deprivation of Rights under Color of Law" }
+- { code: "§ 1511", title: "Interference with Elections, Federal Programs and Employment" }
+- { code: "§ 1513", title: "Interference with Persons Affording Civil Rights to Others" }
+- { code: "§ 1514", title: "Interference with Persons Aiding Others to Avail Themselves of Civil Rights" }
+- { code: "§ 1515", title: "Discriminatory Interference with Speech or Assembly Related to Civil Rights" }
+- { code: "§ 1521", title: "Unlawful Acts Under Color of Federal Law" }
+- { code: "§ 1531", title: "Safeguarding Elections" }
+- { code: "§ 1532", title: "Deprivation of Federal Benefits for Political Purposes" }
+- { code: "§ 1533", title: "Misuse of Personnel Authority for Political Purposes" }
+- { code: "§ 1534", title: "Political Contributions of Federal Public Servants" }
+- { code: "§ 1535", title: "Troops at Polls" }
+- { code: "§ 1541", title: "Political Contributions by Agents of Foreign Principals" }
+- { code: "§ 1601", title: "Murder" }
+- { code: "§ 1602", title: "Manslaughter" }
+- { code: "§ 1603", title: "Negligent Homicide" }
+- { code: "§ 1611", title: "Simple Assault" }
+- { code: "§ 1612", title: "Aggravated Assault" }
+- { code: "§ 1613", title: "Reckless Endangerment" }
+- { code: "§ 1614", title: "Terrorizing" }
+- { code: "§ 1615", title: "Threats Against the President and Successors to the Presidency" }
+- { code: "§ 1616", title: "Menacing" }
+- { code: "§ 1617", title: "Criminal Coercion" }
+- { code: "§ 1618", title: "Harassment" }
+- { code: "§ 1631", title: "Kidnapping" }
+- { code: "§ 1632", title: "Felonious Restraint" }
+- { code: "§ 1633", title: "Unlawful Imprisonment" }
+- { code: "§ 1635", title: "Usurping Control of Aircraft" }
+- { code: "§ 1701", title: "Arson" }
+- { code: "§ 1702", title: "Endangering by Fire or Explosion" }
+- { code: "§ 1703", title: "Failure to Control or Report a Dangerous Fire" }
+- { code: "§ 1704", title: "Release of Destructive Forces" }
+- { code: "§ 1705", title: "Criminal Mischief" }
+- { code: "§ 1706", title: "Tampering with or Damaging a Public Service" }
+- { code: "§ 1711", title: "Burglary" }
+- { code: "§ 1712", title: "Criminal Trespass" }
+- { code: "§ 1713", title: "Breaking into or Concealment within a Vehicle" }
+- { code: "§ 1714", title: "Stowing Away" }
+- { code: "§ 1715", title: "Restricted Building or Grounds" }
+- { code: "§ 1721", title: "Robbery" }
+- { code: "§ 1732", title: "Theft of Property" }
+- { code: "§ 1733", title: "Theft of Services" }
+- { code: "§ 1734", title: "Theft of Property Lost, Mislaid or Delivered by Mistake" }
+- { code: "§ 1736", title: "Unauthorized Use of a Vehicle" }
+- { code: "§ 1737", title: "Misapplication of Entrusted Property" }
+- { code: "§ 1751", title: "Forgery or Counterfeiting" }
+- { code: "§ 1752", title: "Deceptive Writings" }
+- { code: "§ 1801", title: "Inciting Riot" }
+- { code: "§ 1802", title: "Arming Rioters" }
+- { code: "§ 1803", title: "Engaging in a Riot" }
+- { code: "§ 1804", title: "Disobedience of Public Safety Orders Under Riot Conditions" }
+- { code: "§ 1811", title: "Supplying Firearms, Ammunition, Destructive Devices or Explosives for Criminal Activity" }
+- { code: "§ 1812", title: "Illegal Firearms, Ammunition or Explosive Materials Business" }
+- { code: "§ 1813", title: "Trafficking In and Receiving Limited-Use Firearms" }
+- { code: "§ 1814", title: "Possession of Explosives and Destructive Devices in Buildings" }
+- { code: "§ 1822", title: "Disorderly Conduct" }
+- { code: "§ 1902", title: "Unauthorized Access" }
+- { code: "§ 1903", title: "Hoax and False Emergency Reports" }
+- { code: "§ 1904", title: "False Claims Against the Government" }
+- { code: "§ 1905", title: "Unlawful Interception and Disclosure" }
+- { code: "§ 1906", title: "Deceptive Election Practices" }
+- { code: "§ 1907", title: "Unauthorized Practice of Law; Impersonating an Attorney" }
