@@ -6,5 +6,5 @@ title: Home
 <div class="row"><div class="links"><a href="{{ '/docket.html' | relative_url }}">Case Management »</a><a href="{{ '/filing.html' | relative_url }}">E-Filing »</a><a href="{{ '/rules.html' | relative_url }}">Local Rules »</a><a href="{{ site.discord_url }}">Court Discord »</a></div>
 <div><h2>Mission Statement</h2><p>Our mission at the Clerk's Office is to fulfill the expectations of the public and the judiciary by providing exceptional service, while consistently upholding the administration of justice.</p></div></div>
 <div class="row"><div class="panel"><h2>Recent Opinions</h2>{% for o in site.data.opinions limit:3 %}<p><a href="{{ o.link }}">{{ o.case }}</a><br>{{ o.date }}</p>{% endfor %}</div>
-<div class="panel"><h2>Hours of Operation</h2><p>Set your court's session times here.</p></div>
+<div class="panel"><h2>Hours of Operation</h2><p>Hours of operation for the Court vary from judge to judge and their respective availability.</p><p>ECF is available 24/7.</p></div>
 <div class="panel"><h2>Announcements</h2><p>December 29, 2026<br><a href="{{ '/news.html' | relative_url }}">Court website launched</a></p></div></div>
