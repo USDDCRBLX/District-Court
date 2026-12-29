@@ -252,5 +252,5 @@ $('navwar').onclick=e=>{e.preventDefault();cal=fil=false;warrants=true;render()}
 $('navcal').onclick=e=>{e.preventDefault();warrants=fil=false;cal=true;render()};
 $('navfil').onclick=e=>{e.preventDefault();warrants=cal=false;fil=true;load()};
 $('search').onclick=()=>{const m=found()[0];if(m){sel=m.number;warrants=cal=fil=false}render()};
-$('q').oninput=list;$('refresh').onclick=load;load();
+$('q').oninput=list;$('refresh').onclick=()=>{if(!cal&&!warrants&&!fil){sel='';view='Docket Entries';$('q').value=''}load()};load();
 </script>
