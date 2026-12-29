@@ -6,7 +6,10 @@ title: Docket
 <div class="win"><div class="bar" id="title">🗀 Case Management</div><div class="bar"><input id="q" placeholder="Case number or name" aria-label="Case number or name"><button id="search">Search</button> <button id="refresh">Refresh</button> <button id="login">Staff sign in</button> <span id="tools" hidden><button id="norder">New order</button> <button id="ncase">New case</button> </span></div>
 <div class="panes"><div class="list"><table><thead><tr><th>Case</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div><div id="detail">Loading docket…</div></div>
 <div class="bar" id="who">Public access · {{ site.title }}</div></div></div>
-<style>.panes{height:520px}.card{display:flex;gap:14px;border:1px solid #ccc;padding:10px}.av{font-size:44px;background:#ddd;padding:0 8px}
+<style>fieldset{border:1px solid #ccc;margin:0 0 10px;padding:8px 10px}legend{border:1px solid #333;padding:0 4px}
+fieldset input,fieldset textarea{max-width:100%}.opt{display:inline-flex;gap:8px;align-items:center;margin:2px 24px 2px 0;cursor:pointer}.opt input{width:16px;height:16px;margin:0;accent-color:#2b5797}
+.charges{max-height:190px;overflow:auto;border:1px solid #ccc}.charges .opt{display:flex;margin:0;padding:4px 8px;border-bottom:1px solid #eee}.charges .opt[hidden]{display:none}.charges .opt:hover{background:#e5f3ff}
+.primary{background:#2b5797;color:#fff;border-color:#1d3f73}.ask{border:1px solid #999;box-shadow:0 4px 18px #0005;background:#fff;padding:12px;margin-top:10px}.panes{height:520px}.card{display:flex;gap:14px;border:1px solid #ccc;padding:10px}.av{font-size:44px;background:#ddd;padding:0 8px}
 .facts{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:0 16px;flex:1}.facts b{font-weight:400;color:#666}.red{color:#900;font-weight:700}.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:8px}.month button{min-height:62px;padding:2px;text-align:left;background:#fff;overflow:hidden;display:flex;flex-direction:column}.month button.on{background:#d6e8fa}.month small{display:block;font-size:11px;white-space:nowrap}.off{text-decoration:line-through}.tabs{margin:10px 0}.tabs .on{background:#fff}</style>
 <script>
 const url={{ site.filing_endpoint | jsonify }};
@@ -86,22 +89,54 @@ const F={
   link:{link:LINK},
   events:{date:'Date',start:'Start time',end:'End time',type:['Arraignment','Plea hearing','Status conference','Motion hearing','Detention hearing','Trial','Sentencing','Duty court','Filing deadline','Court closed','Other'],title:'Title',case:'Case number (leave blank for duty court and general events)',judge:'Judge',location:'Courtroom or Discord channel',status:['Scheduled','Continued','Completed','Cancelled'],notes:'Notes'}
 };
+const CHARGES={{ site.data.charges | jsonify }};
+function picker(){
+  const box=el('fieldset'),q=el('input'),n=el('span',' 0 of 6 selected'),list=el('div','','charges');
+  box.append(el('legend','Charges'),q,n,list);q.placeholder='Filter charges…';
+  q.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+  const rows=CHARGES.map(c=>{const l=el('label','','opt'),i=el('input');i.type='checkbox';i.name='charge';i.value=c.code+' '+c.title;l.append(i,i.value);list.append(l);return l});
+  q.oninput=()=>rows.forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(q.value.toLowerCase()));
+  list.onchange=e=>{const count=list.querySelectorAll(':checked').length;if(count>6){e.target.checked=false;return}n.textContent=' '+count+' of 6 selected'};
+  return box;
+}
 function form(table,data={},original='',id=''){
   const f=el('form'),fields=F[id?'link':table];
+  const party_=(db.cases.find(c=>c.number===data.case)||{}).parties;
   for(const k in fields){
-    const v=fields[k],opts=Array.isArray(v),l=el('label',opts?k[0].toUpperCase()+k.slice(1):v),i=el(opts?'select':'input');
-    i.name=k;if(opts)v.forEach(o=>i.append(el('option',o)));
-    if(k==='date')i.type='date';if(k==='start'||k==='end')i.type='time';
-    if(k==='link'){i.type='url';if(id)i.value=(db[table].find(x=>(x.ref||x.id)===id)||{}).link||''}else i.value=data[k]||(opts?v[0]:'');
-    i.required=['number','name','parties','text','date'].includes(k);
-    i.readOnly=(k==='case'&&table!=='events')||(k==='number'&&!!original);
-    l.append(i);f.append(l);
+    let v=fields[k];
+    if(k==='user'&&table!=='events'&&names({parties:party_}).length)v=names({parties:party_});
+    const opts=Array.isArray(v),cap=k==='user'?'Party':k[0].toUpperCase()+k.slice(1);
+    if(k==='charges'){f.append(picker());continue}
+    const box=el('fieldset');box.append(el('legend',opts?(table==='orders'&&k==='type'?'Order type':cap):k==='reason'?'Grounds':v));
+    if(opts){
+      v.forEach((o,n)=>{const l=el('label','','opt'),r=el('input');r.type='radio';r.name=k;r.value=o;r.checked=data[k]?data[k]===o:!n;l.append(r,o);box.append(l)});
+    }else{
+      const i=el(k==='reason'?'textarea':'input');i.name=k;
+      if(k==='date')i.type='date';if(k==='start'||k==='end')i.type='time';
+      if(k==='reason')i.maxLength=200;
+      if(k==='link'){i.type='url';if(id)i.value=(db[table].find(x=>(x.ref||x.id)===id)||{}).link||''}else i.value=data[k]||'';
+      i.required=['number','name','parties','text','date'].includes(k);
+      i.readOnly=(k==='case'&&table!=='events')||(k==='number'&&!!original);
+      box.append(i);
+    }
+    f.append(box);
   }
-  const b=el('button','Save'),m=el('p');f.append(b,' ',btn('Cancel',render),m);
+  const order=table==='orders'&&!id,b=el('button',order?'Issue order':'Save','primary'),m=el('p','','red');let sure=false;f.append(b,' ',btn('Cancel',render),m);
   f.onsubmit=async e=>{
-    e.preventDefault();b.disabled=true;m.textContent='Saving…';
+    e.preventDefault();
+    const data_=new FormData(f),charges=data_.getAll('charge').join('; ');
+    if(order){
+      if(/warrant$/.test(data_.get('type'))&&!charges){m.textContent='Select at least one charge.';return}
+      if(!sure){
+        const ask=el('div','','ask'),yes=btn('Issue',()=>{sure=true;ask.remove();f.requestSubmit()},'primary');
+        ask.append(el('strong','Issue order'),el('p','Issue '+data_.get('type').toLowerCase()+' in '+data_.get('case')+' for '+data_.get('user')+'?'),el('p','Charges: '+(charges||'none')),el('p','Grounds: '+(data_.get('reason')||'none')),yes,' ',btn('Cancel',()=>ask.remove()));
+        f.querySelector('.ask')?.remove();f.append(ask);return;
+      }
+      sure=false;
+    }
+    b.disabled=true;m.textContent='Saving…';
     try{
-      const r=await post({...Object.fromEntries(new FormData(f)),action:id?'link':'save',table,key,original,id});
+      const r=await post({...Object.fromEntries(data_),charges,action:id?'link':'save',table,key,original,id});
       if(r.ok){await load();return}
       m.textContent=r.error;
     }catch(x){m.textContent='Could not confirm the save. Refresh before trying again.'}
