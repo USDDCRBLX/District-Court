@@ -2,6 +2,7 @@
 layout: default
 title: E-Filing
 ---
+<div class="cols"><div>
 <p>Share your document so anyone with the link can view it, then file it here.</p>
 <form id="f">
 <label>Roblox username<input name="username" required maxlength="40"></label>
@@ -11,16 +12,36 @@ title: E-Filing
 <label>Document link<input name="link" type="url" required maxlength="500"></label>
 <label>Notes<textarea name="notes" maxlength="900"></textarea></label>
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-<button>File document</button><p id="msg" role="status"></p></form>
+<button>File document</button><p id="msg" role="status"></p></form></div>
+<aside class="panel"><h2>Your filing status</h2><p>Filings made in this browser are listed here. Keep your reference private.</p>
+<input id="ref" placeholder="Add a reference (F-…)" aria-label="Filing reference"><button id="add" type="button">Check status</button><div id="stat"></div></aside></div>
+<style>.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;align-items:start}</style>
 <script>
 const url={{ site.filing_endpoint | jsonify }},f=document.getElementById('f'),msg=document.getElementById('msg');
+const $=id=>document.getElementById(id);
+let refs=[];
+try{refs=JSON.parse(localStorage.getItem('filings'))||[]}catch(x){}
+function keep(r){refs=[r,...refs.filter(x=>x!==r)].slice(0,20);try{localStorage.setItem('filings',JSON.stringify(refs))}catch(x){}}
+async function status(){
+  const s=$('stat');
+  if(!url||!refs.length){s.textContent='No filings to show.';return}
+  try{
+    const r=await(await fetch(url,{method:'POST',body:new URLSearchParams({action:'status',refs:refs.join(',')})})).json();
+    if(!r.ok)throw 0;
+    s.replaceChildren(...r.filings.reverse().map(x=>{const d=document.createElement('p');d.style.whiteSpace='pre-line';
+      d.textContent=x.type+(x.case?' in '+x.case:'')+' — '+x.status+'\n'+x.date+' · '+x.id+(x.comment?'\nCourt staff: '+x.comment:'');return d}));
+    if(!r.filings.length)s.textContent='No filing found for that reference.';
+  }catch(x){s.textContent='Could not load status. Refresh to try again.'}
+}
+$('add').onclick=()=>{const v=$('ref').value.trim();if(v){keep(v);$('ref').value='';status()}};
+status();
 f.onsubmit=async e=>{
   e.preventDefault();
   if(!url){msg.textContent='Filing is not connected yet.';return}
   const b=f.querySelector('button');b.disabled=true;msg.textContent='Filing…';
   try{
     const r=await(await fetch(url,{method:'POST',body:new URLSearchParams(new FormData(f))})).json();
-    if(!r.ok)throw 0;f.reset();msg.textContent='Document filed.';
+    if(!r.ok)throw 0;f.reset();msg.textContent='Document filed. Your reference is '+r.ref;keep(r.ref);status();
   }catch(x){msg.textContent='Could not confirm the filing. Check with the clerk before trying again.'}
   b.disabled=false;
 };
