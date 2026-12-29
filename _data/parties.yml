@@ -1,0 +1,11 @@
+- user: ExampleUser1
+  status: Open
+  cases:
+    - { number: "1:26-cv-00001", name: "ExampleUser1 v. ExampleUser2", filed: "December 1, 2026" }
+- user: ExampleUser2
+  status: Open
+  cases:
+    - { number: "1:26-cv-00001", name: "ExampleUser1 v. ExampleUser2", filed: "December 1, 2026" }
+- user: ExampleUser3
+  status: "—"
+  cases: []
