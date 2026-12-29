@@ -78,11 +78,21 @@ function render(){
   ['Docket Entries','Orders'].forEach(t=>tabs.append(btn(t,()=>{view=t;render()},t===view?'on':'')));
   const body=el('div'),linker=(t,id)=>btn('Set link',()=>form(t,{},'',id));
   if(view==='Orders'){
-    body.append(table(['Filed','Type','Party','Judge','Status','Document',''],orders.map(o=>{
+    const t=table(['Filed','Type','Party','Judge','Status','Document',''],orders.map(o=>{
       const acts=el('span');
       if(me&&me.role==='judge'){acts.append(linker('orders',o.ref));if(o.status!=='Vacated')acts.append(btn('Vacate',()=>vacate(o.ref)))}
       return [o.filed,o.type,o.user,o.judge,mark(o),doc(o.link),acts];
-    })),...orders.map(o=>el('p',o.ref+(o.charges?' · Charges: '+o.charges:'')+' · Grounds: '+(o.reason||'—'),'note')));
+    }));
+    // Each order row opens its own reference and grounds underneath
+    [...t.querySelectorAll('tr')].slice(1).forEach((tr,n)=>{
+      const o=orders[n],more=el('tr'),td=el('td',o.ref+(o.charges?' · Charges: '+o.charges:'')+' · Grounds: '+(o.reason||'—')),arrow=el('span','▸ ');
+      td.colSpan=7;more.append(td);more.hidden=true;tr.after(more);
+      tr.cells[1].prepend(arrow);tr.tabIndex=0;tr.style.cursor='pointer';tr.setAttribute('aria-expanded','false');
+      const flip=()=>{more.hidden=!more.hidden;arrow.textContent=more.hidden?'▸ ':'▾ ';tr.setAttribute('aria-expanded',String(!more.hidden))};
+      tr.onclick=e=>{if(!e.target.closest('a,button'))flip()};
+      tr.onkeydown=e=>{if(e.target===tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flip()}};
+    });
+    body.append(t);
   }else{
     const rows=db.entries.filter(x=>x.case===c.number).map(x=>({date:x.date,cells:[x.date,x.user,x.text,' ',doc(x.link),me?linker('entries',x.id):' ']}))
       .concat(orders.map(o=>({date:o.filed,cells:[o.filed,o.user,o.type+' issued by '+o.judge+(o.charges?': '+o.charges:''),mark(o),doc(o.link),me&&me.role==='judge'?linker('orders',o.ref):' ']})));
