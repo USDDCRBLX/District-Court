@@ -2,19 +2,19 @@
 layout: default
 title: Docket
 ---
-<div class="desk"><div class="icons"><a href="#" id="navcases"><span>🗀</span>Case Management</a><a href="{{ '/orders.html' | relative_url }}"><span>🗎</span>Orders</a><a href="#" id="navwar"><span>⚠</span>Active Warrants</a></div>
+<div class="desk"><div class="icons"><a href="#" id="navcases"><span>🗀</span>Case Management</a><a href="{{ '/orders.html' | relative_url }}"><span>🗎</span>Orders</a><a href="#" id="navwar"><span>⚠</span>Active Warrants</a><a href="#" id="navcal"><span>📅</span>Calendar</a></div>
 <div class="win"><div class="bar" id="title">🗀 Case Management</div><div class="bar"><input id="q" placeholder="Case number or name" aria-label="Case number or name"><button id="search">Search</button> <button id="refresh">Refresh</button> <button id="login">Staff sign in</button> <span id="tools" hidden><button id="norder">New order</button> <button id="ncase">New case</button> </span></div>
 <div class="panes"><div class="list"><table><thead><tr><th>Case</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div><div id="detail">Loading docket…</div></div>
 <div class="bar" id="who">Public access · {{ site.title }}</div></div></div>
 <style>.panes{height:520px}.card{display:flex;gap:14px;border:1px solid #ccc;padding:10px}.av{font-size:44px;background:#ddd;padding:0 8px}
-.facts{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:0 16px;flex:1}.facts b{font-weight:400;color:#666}.red{color:#900;font-weight:700}.tabs{margin:10px 0}.tabs .on{background:#fff}</style>
+.facts{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:0 16px;flex:1}.facts b{font-weight:400;color:#666}.red{color:#900;font-weight:700}.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:8px}.month button{min-height:62px;padding:2px;text-align:left;background:#fff;overflow:hidden;display:flex;flex-direction:column}.month button.on{background:#d6e8fa}.month small{display:block;font-size:11px;white-space:nowrap}.off{text-decoration:line-through}.tabs{margin:10px 0}.tabs .on{background:#fff}</style>
 <script>
 const url={{ site.filing_endpoint | jsonify }};
 const $=id=>document.getElementById(id);
 const el=(t,s='',c='')=>{const e=document.createElement(t);e.textContent=s;e.className=c;return e};
 const btn=(s,fn,c='')=>{const b=el('button',s,c);b.type='button';b.onclick=fn;return b};
 const post=async d=>(await fetch(url,{method:'POST',body:new URLSearchParams(d)})).json();
-let db={cases:[],orders:[],entries:[]},me=null,key='',sel='',view='Docket Entries',warrants=false;
+let db={cases:[],orders:[],entries:[],events:[]},me=null,key='',sel='',view='Docket Entries',warrants=false,cal=false;
 const names=c=>(c.parties||'').split(',').map(x=>x.trim()).filter(Boolean);
 const hidden=c=>c.sealed==='Yes'&&!me;
 const title=c=>hidden(c)?'Sealed Case':c.number+' '+c.name;
@@ -31,7 +31,7 @@ function list(){
     const td=el('td');
     if(hidden(c))td.append(el('strong','Sealed Case'));else td.append(el('strong',c.number),el('div',c.name+(c.sealed==='Yes'?' (sealed)':'')));
     tr.append(td,el('td',hidden(c)?'Sealed':c.status));
-    tr.onclick=tr.onkeydown=()=>{sel=c.number;warrants=false;render()};return tr;
+    tr.onclick=tr.onkeydown=()=>{sel=c.number;warrants=cal=false;render()};return tr;
   }));
 }
 function render(){
@@ -40,6 +40,7 @@ function render(){
   $('who').textContent=me?'Signed in: '+me.name+' ('+me.role+')':'Public access';
   $('login').textContent=me?'Sign out':'Staff sign in';
   const c=db.cases.find(x=>x.number===sel);
+  if(cal){calendar();return}
   if(warrants){
     $('title').textContent='⚠ Active Warrants';
     const open=db.cases.filter(x=>x.sealed!=='Yes').map(x=>x.number);
@@ -76,16 +77,18 @@ const F={
   cases:{number:'Case number',name:'Case name',parties:'Parties (usernames, comma separated)',status:['Open','Closed'],sealed:['No','Yes'],filed:'Date filed',notes:'Notes'},
   orders:{user:'Username',case:'Case number',type:['Arrest warrant','Search warrant','Detention order','Release order','Other order'],charges:'Charges',reason:'Reason',link:LINK},
   entries:{user:'Username',case:'Case number',text:'Entry',link:LINK},
-  link:{link:LINK}
+  link:{link:LINK},
+  events:{date:'Date',start:'Start time',end:'End time',type:['Arraignment','Plea hearing','Status conference','Motion hearing','Detention hearing','Trial','Sentencing','Duty court','Filing deadline','Court closed','Other'],title:'Title',case:'Case number (leave blank for duty court and general events)',judge:'Judge',location:'Courtroom or Discord channel',status:['Scheduled','Continued','Completed','Cancelled'],notes:'Notes'}
 };
 function form(table,data={},original='',id=''){
   const f=el('form'),fields=F[id?'link':table];
   for(const k in fields){
     const v=fields[k],opts=Array.isArray(v),l=el('label',opts?k[0].toUpperCase()+k.slice(1):v),i=el(opts?'select':'input');
     i.name=k;if(opts)v.forEach(o=>i.append(el('option',o)));
+    if(k==='date')i.type='date';if(k==='start'||k==='end')i.type='time';
     if(k==='link'){i.type='url';if(id)i.value=(db[table].find(x=>(x.ref||x.id)===id)||{}).link||''}else i.value=data[k]||(opts?v[0]:'');
-    i.required=['number','name','parties','text'].includes(k);
-    i.readOnly=k==='case'||(k==='number'&&!!original);
+    i.required=['number','name','parties','text','date'].includes(k);
+    i.readOnly=(k==='case'&&table!=='events')||(k==='number'&&!!original);
     l.append(i);f.append(l);
   }
   const b=el('button','Save'),m=el('p');f.append(b,' ',btn('Cancel',render),m);
@@ -100,6 +103,38 @@ function form(table,data={},original='',id=''){
   };
   $('detail').replaceChildren(f);
 }
+const pad=n=>String(n).padStart(2,'0');
+const iso=x=>x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
+let day=iso(new Date()),month=day.slice(0,7);
+const label=v=>(v.start?v.start+' ':'')+v.type;
+function calendar(){
+  $('title').textContent='📅 Docket Calendar';
+  const [y,m]=month.split('-').map(Number),first=new Date(y,m-1,1);
+  const move=n=>{const x=new Date(y,m-1+n,1);month=iso(x).slice(0,7);day=iso(x);render()};
+  const head=el('div');
+  head.append(btn('‹ Previous',()=>move(-1)),btn('Today',()=>{day=iso(new Date());month=day.slice(0,7);render()}),btn('Next ›',()=>move(1)),
+    el('strong',' '+first.toLocaleDateString('en-GB',{month:'long',year:'numeric'})));
+  if(me)head.append(' ',btn('New event',()=>form('events',{date:day,judge:me.role==='judge'?me.name:''})));
+  const events=[...db.events].sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  const grid=el('div','','month');
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(x=>grid.append(el('b',x)));
+  for(let i=(first.getDay()+6)%7;i>0;i--)grid.append(el('span'));
+  for(let n=1;n<=new Date(y,m,0).getDate();n++){
+    const date=month+'-'+pad(n),cell=btn(n,()=>{day=date;render()},date===day?'on':'');
+    events.filter(v=>v.date===date).forEach(v=>cell.append(el('small',label(v),v.status==='Cancelled'?'off':'')));
+    grid.append(cell);
+  }
+  const list=events.filter(v=>v.date===day).map(v=>{
+    const box=el('div','','card'),info=el('div');info.style.flex=1;
+    info.append(el('strong',label(v)+(v.end?' (ends '+v.end+')':'')+(v.title?' · '+v.title:'')),
+      el('div',[v.case,v.judge,v.location,v.status].filter(Boolean).join(' · ')),el('div',v.notes||''));
+    box.append(info);
+    if(v.case&&db.cases.some(c=>c.number===v.case))box.append(btn('Open case',()=>{sel=v.case;cal=false;render()}));
+    if(me)box.append(btn('Edit',()=>form('events',v,v.id)));
+    return box;
+  });
+  $('detail').replaceChildren(head,grid,el('h2',new Date(day+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})),...(list.length?list:[el('p','Nothing listed for this day.')]));
+}
 async function vacate(ref){
   $('who').textContent='Vacating '+ref+'…';
   try{const r=await post({action:'vacate',table:'orders',ref,key});if(r.ok)await load();else $('who').textContent=r.error}
@@ -111,7 +146,7 @@ async function load(){
   catch(x){$('detail').textContent='Could not load the docket. Press Refresh.'}
 }
 $('login').onclick=()=>{
-  if(me){me=null;key='';db={cases:[],orders:[],entries:[]};render();load();return}
+  if(me){me=null;key='';db={cases:[],orders:[],entries:[],events:[]};render();load();return}
   const i=el('input'),m=el('p');i.type='password';i.placeholder='Access key';
   $('detail').replaceChildren(i,btn('Sign in',async()=>{
     try{const r=await post({action:'login',key:i.value.trim()});
@@ -119,10 +154,11 @@ $('login').onclick=()=>{
     catch(x){m.textContent='Could not reach the sign-in service.'}
   }),m);
 };
-$('norder').onclick=()=>{const c=db.cases.find(x=>x.number===sel);if(c&&!warrants)form('orders',{case:c.number,user:names(c)[0]});else $('who').textContent='Open a case first.'};
+$('norder').onclick=()=>{const c=db.cases.find(x=>x.number===sel);if(c&&!warrants&&!cal)form('orders',{case:c.number,user:names(c)[0]});else $('who').textContent='Open a case first.'};
 $('ncase').onclick=()=>form('cases');
-$('navcases').onclick=e=>{e.preventDefault();warrants=false;render()};
-$('navwar').onclick=e=>{e.preventDefault();warrants=true;render()};
-$('search').onclick=()=>{const m=found()[0];if(m){sel=m.number;warrants=false}render()};
+$('navcases').onclick=e=>{e.preventDefault();warrants=cal=false;render()};
+$('navwar').onclick=e=>{e.preventDefault();cal=false;warrants=true;render()};
+$('navcal').onclick=e=>{e.preventDefault();warrants=false;cal=true;render()};
+$('search').onclick=()=>{const m=found()[0];if(m){sel=m.number;warrants=cal=false}render()};
 $('q').oninput=list;$('refresh').onclick=load;load();
 </script>
