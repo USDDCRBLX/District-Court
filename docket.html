@@ -1,6 +1,6 @@
 ---
 layout: default
-title: Docket & Case Management
+title: Docket
 ---
 <div class="desk"><div class="icons"><a href="#" id="navcases"><span>🗀</span>Case Management</a><a href="#" id="navfil" style="display:none"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5"/></svg></span>Pending Filings</a><a href="#" id="navwar"><span>⚠</span>Active Warrants</a><a href="#" id="navcal"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 2v5M16 2v5M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg></span>Calendar</a></div>
 <div class="win"><div class="bar" id="title">🗀 Case Management</div><div class="bar"><input id="q" placeholder="Case number or name" aria-label="Case number or name"><button id="search">Search</button> <button id="refresh">Refresh</button> <button id="login">Staff sign in</button> <span id="tools" hidden><button id="norder">New order</button> <button id="ncase">New case</button> </span></div>
@@ -269,17 +269,23 @@ async function vacate(ref){
 }
 async function load(){
   if(!url){$('detail').textContent='The docket is not connected yet.';return}
-  try{const r=key?await post({action:'read',key}):await(await fetch(url)).json();if(!r.ok)throw 0;db=r;render()}
+  try{const r=key?await post({action:'read',key}):await(await fetch(url)).json();if(r.expired){signedOut();await load();$('who').textContent=r.error;return}if(!r.ok)throw 0;db=r;render()}
   catch(x){$('detail').textContent='Could not load the docket. Press Refresh.'}
 }
+function signedOut(){me=null;key='';fil=false;db={cases:[],orders:[],entries:[],events:[],filings:[],judges:[]};render()}
 $('login').onclick=()=>{
-  if(me){me=null;key='';db={cases:[],orders:[],entries:[],events:[],filings:[]};render();load();return}
-  const i=el('input'),m=el('p');i.type='password';i.placeholder='Access key';
-  $('detail').replaceChildren(i,btn('Sign in',async()=>{
-    try{const r=await post({action:'login',key:i.value.trim()});
-      if(r.ok){key=i.value.trim();me=r;await load()}else m.textContent=r.error}
+  if(me){post({action:'logout',key}).catch(()=>{});signedOut();load();return}
+  const box=el('form'),m=el('p','','red');
+  const field=(t,type,auto)=>{const s=el('fieldset'),i=el('input');i.type=type;i.required=true;i.autocomplete=auto;s.append(el('legend',t),i);box.append(s);return i};
+  const user=field('Username','text','username'),pass=field('Password','password','current-password');
+  box.append(el('button','Sign in','primary'),m);
+  box.onsubmit=async e=>{
+    e.preventDefault();m.textContent='Signing in…';
+    try{const r=await post({action:'login',username:user.value,password:pass.value});
+      if(r.ok){key=r.token;me=r;await load()}else m.textContent=r.error}
     catch(x){m.textContent='Could not reach the sign-in service.'}
-  }),m);
+  };
+  $('detail').replaceChildren(box);
 };
 $('norder').onclick=()=>{const c=db.cases.find(x=>x.number===sel);if(c&&!warrants&&!cal&&!fil)form('orders',{case:c.number,user:names(c)[0]});else $('who').textContent='Open a case first.'};
 $('ncase').onclick=()=>form('cases');
