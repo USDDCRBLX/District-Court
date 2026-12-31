@@ -2,7 +2,7 @@
 layout: default
 title: Docket
 ---
-<div class="desk"><div class="icons"><a href="#" id="navcases"><span>🗀</span>Case Management</a><a href="#" id="navmine" style="display:none"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>My Docket</a><a href="#" id="navfil" style="display:none"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5"/></svg></span>Pending Filings</a><a href="#" id="navwar"><span>⚠</span>Active Warrants</a><a href="#" id="navcal"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 2v5M16 2v5M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg></span>Calendar</a><a href="#" id="navhist"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 17a7 7 0 100-14 7 7 0 000 14zM15 15l6 6M10 8a2 2 0 100 4 2 2 0 000-4z"/></svg></span>Criminal History</a><a href="#" id="navrec"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4h18v5H3zM5 9v11h14V9M9 13h6"/></svg></span>Court Records</a></div>
+<div class="desk"><div class="icons"><a href="#" id="navcal"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 2v5M16 2v5M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg></span>Calendar</a><a href="#" id="navcases"><span>🗀</span>Case Management</a><a href="#" id="navmine" style="display:none"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>My Docket</a><a href="#" id="navfil" style="display:none"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5"/></svg></span>Pending Filings</a><a href="#" id="navwar"><span>⚠</span>Active Warrants</a><a href="#" id="navhist"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M10 17a7 7 0 100-14 7 7 0 000 14zM15 15l6 6M10 8a2 2 0 100 4 2 2 0 000-4z"/></svg></span>Criminal History</a><a href="#" id="navrec"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4h18v5H3zM5 9v11h14V9M9 13h6"/></svg></span>Court Records</a></div>
 <div class="win"><div class="bar" id="title">Case Management</div><div class="bar"><input id="q" placeholder="Case number or name" aria-label="Case number or name"><button id="search">Search</button> <button id="refresh">Refresh</button> <button id="login">Staff sign in</button> <span id="tools" hidden><button id="norder">New order</button> <button id="ncase">New case</button> </span></div>
 <div class="panes"><div class="list"><table><thead><tr><th>Case</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div><div id="detail">Loading docket…</div></div>
 <div class="bar" id="who">Public access · {{ site.title }}</div></div></div>
@@ -29,7 +29,10 @@ const btn=(s,fn,c='')=>{const b=el('button',s,c);b.type='button';b.onclick=fn;re
 const post=async d=>(await fetch(url,{method:'POST',body:new URLSearchParams(d)})).json();
 let db={cases:[],orders:[],entries:[],events:[],judgments:[],filings:[],judges:[]},me=null,key='',sel='',view='Docket Entries',warrants=false,cal=false,fil=false,done=false,cases_=false,rec=false,page='';
 const mark=o=>el('span',o.status,o.status==='Outstanding'?'red':'');
-const names=c=>(c.parties||'').split(',').map(x=>x.trim()).filter(Boolean);
+const unlabel=v=>String(v||'').replace(/\s*\([^)]*\)/g,'').trim();
+const names=c=>(c.parties||'').split(',').map(unlabel).filter(Boolean);
+// First party is the plaintiff; the rest are defendants in criminal cases, respondents otherwise
+const roles=c=>names(c).map((n,i)=>n+' ('+(!i?'Plaintiff':/-cr-/i.test(c.number)?'Defendant':'Respondent')+')').join(', ');
 const hidden=c=>c.sealed==='Yes'&&!me;
 // Records are cited as: Smith v. Jones, No. 1:26-cv-0001 (D.D.C. Dec. 10, 2026)
 const MONTHS=['Jan.','Feb.','Mar.','Apr.','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.'];
@@ -80,7 +83,7 @@ function render(){
   if(hidden(c)){$('detail').replaceChildren(el('h2','Sealed Case'),el('p','Only court staff can view this case.'));return}
   const orders=db.orders.filter(o=>o.case===c.number),ro=c.archived==='Yes';
   const card=el('div','','card'),facts=el('div','','facts'),info=el('div');
-  [['Case number',c.number],['Status',c.status],['Filed',c.filed],['Parties',c.parties],['Judge',c.judge],['Sealed',c.sealed||'No'],['Notes',c.notes]]
+  [['Case number',c.number],['Status',c.status],['Filed',c.filed],['Parties',roles(c)],['Judge',c.judge],['Sealed',c.sealed||'No'],['Notes',c.notes]]
     .forEach(([k,v])=>facts.append(el('b',k),el('span',v||'—')));
   info.append(heading(c),facts);if(c.archived==='Yes')facts.before(el('div','Unreported'));info.style.flex=1;card.append(info);
   if(me&&!ro)card.append(btn('Edit case',()=>form('cases',c,c.number)));
@@ -154,7 +157,7 @@ function statusForm(j){
 }
 function judgmentForm(c){
   const f=el('form'),m=el('p','','red'),hint=el('p','','note');
-  const people=names(c).filter(n=>!/^(usa|united states)$/i.test(n));
+  const all_=names(c),people=(all_.length>1?all_.slice(1):all_).filter(n=>!/^(usa|united states)$/i.test(n));
   choice(f,'user','Defendant',people.length?people:names(c));
   const box=el('fieldset'),q=el('input'),sel_=el('select');box.append(el('legend','Charge'),q,sel_);q.placeholder='Filter charges…';
   const fill=()=>{sel_.replaceChildren(...CHARGES.map(x=>x.code+' '+x.title).filter(x=>x.toLowerCase().includes(q.value.toLowerCase())).map(x=>el('option',x)));grade()};
@@ -166,6 +169,8 @@ function judgmentForm(c){
   choice(f,'concurrent','Term runs',['Concurrent','Consecutive']);
   choice(f,'dangerous','Dangerous special offender finding (section 3202)',['No','Yes']);
   choice(f,'altfine','Alternative fine: twice the gain or loss (section 3301)',['No','Yes']);
+  const terms=el('fieldset'),pc=el('textarea');pc.name='conditions';pc.maxLength=1000;terms.append(el('legend','Probation conditions'),pc);f.append(terms);
+  const probation=()=>{terms.hidden=!(+f.querySelector('[name=probation]').value>0)};f.addEventListener('input',probation);probation();
   const notes=el('fieldset'),t=el('textarea');t.name='notes';t.maxLength=500;notes.append(el('legend','Other terms (conditions, disqualification)'),t);f.append(notes,hint,el('button','Enter judgment','primary'),' ',btn('Cancel',render),m);
   const limits=()=>{const d=new FormData(f),l=LIMITS[d.get('class')];hint.textContent='Maximum for a Class '+d.get('class')+': '+(d.get('dangerous')==='Yes'?l[1]:l[0])+' hours, '+l[2]+' months probation, $'+l[3]+' fine.'};
   function grade(){const g=GRADES&&GRADES[sel_.value.split(' ').slice(0,2).join(' ')];if(g){const r=[...f.querySelectorAll('[name=class]')].find(x=>x.value===g[0]);if(r)r.checked=true}if(f.querySelector('[name=hours]'))limits()}
@@ -366,17 +371,17 @@ function history_(){
   const f=el('form'),i=el('input'),out=el('div');
   i.value=lookup;i.placeholder='Roblox username';i.required=true;i.setAttribute('aria-label','Roblox username');
   f.append(i,el('button','Search records','primary'));
-  const same=x=>String(x||'').trim().toLowerCase()===lookup.toLowerCase();
+  const same=x=>unlabel(x).toLowerCase()===unlabel(lookup).toLowerCase();
   const caseName=n=>{const c=db.cases.find(x=>x.number===n);return c?title(c)+(c.sealed==='Yes'?' (sealed)':''):n};
   const draw=()=>{
     if(!lookup){out.replaceChildren(el('p','Search a username to see its court record.'));return}
     const all=(db.judgments||[]).filter(j=>same(j.user));
     const guilty=j=>['Guilty','Guilty plea','Nolo contendere'].includes(j.verdict)&&j.appeal!=='Reversed';
-    const warrants_=db.orders.filter(o=>same(o.user)&&o.type==='Arrest warrant');
+    const convictions=all.filter(guilty),probation=convictions.filter(j=>+j.probation>0&&j.served==='Being served');
     out.replaceChildren(
-      ...section('Convictions',['Date','Charge','Class','Verdict','Sentence','Served','Appeal','Case',''],all.filter(guilty).map(j=>[j.date,j.charge,j.class,j.verdict,sentence(j),j.served,j.appeal,caseName(j.case),openButton(j.case)])),
-      ...section('Not convicted or reversed',['Date','Charge','Verdict','Appeal','Case',''],all.filter(j=>!guilty(j)).map(j=>[j.date,j.charge,j.verdict,j.appeal,caseName(j.case),openButton(j.case)])),
-      ...section('Arrest warrants (not convictions)',['Issued','Charges','Status','Case',''],warrants_.map(o=>[o.filed,o.charges,mark(o),caseName(o.case),openButton(o.case)])),
+      ...section('Probation status',['Charge','Term','Conditions','Imposed','Judge','Case',''],probation.map(j=>{const terms=el('div',j.conditions||'No conditions recorded.');terms.style.whiteSpace='pre-line';
+        return [j.charge,j.probation+' months',terms,j.date,j.judge,caseName(j.case),openButton(j.case)]})),
+      ...section('Convictions',['Date','Charge','Class','Verdict','Sentence','Served','Appeal','Case',''],convictions.map(j=>[j.date,j.charge,j.class,j.verdict,sentence(j),j.served,j.appeal,caseName(j.case),openButton(j.case)])),
       el('p',me?'Includes sealed cases because you are signed in.':'Public records only. Sealed cases are not shown.','note'));
   };
   f.onsubmit=e=>{e.preventDefault();lookup=i.value.trim();draw()};
