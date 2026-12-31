@@ -27,7 +27,7 @@ const $=id=>document.getElementById(id);
 const el=(t,s='',c='')=>{const e=document.createElement(t);e.textContent=s;e.className=c;return e};
 const btn=(s,fn,c='')=>{const b=el('button',s,c);b.type='button';b.onclick=fn;return b};
 const post=async d=>(await fetch(url,{method:'POST',body:new URLSearchParams(d)})).json();
-let db={cases:[],orders:[],entries:[],events:[],filings:[],judges:[]},me=null,key='',sel='',view='Docket Entries',warrants=false,cal=false,fil=false,done=false,cases_=false,rec=false;
+let db={cases:[],orders:[],entries:[],events:[],judgments:[],filings:[],judges:[]},me=null,key='',sel='',view='Docket Entries',warrants=false,cal=false,fil=false,done=false,cases_=false,rec=false;
 const mark=o=>el('span',o.status,o.status==='Outstanding'?'red':'');
 const names=c=>(c.parties||'').split(',').map(x=>x.trim()).filter(Boolean);
 const hidden=c=>c.sealed==='Yes'&&!me;
@@ -85,10 +85,12 @@ function render(){
   if(me&&ro)card.append(btn('Restore to docket',()=>caseAction('restore',c)),btn(c.sealed==='Yes'?'Unseal':'Seal',()=>caseAction('seal',c)));
   if(me&&me.role==='judge')card.append(btn('Delete case',()=>confirmDelete(c)));
   const tabs=el('div','','tabs');
-  (ro?['Docket Entries','Orders','Hearings']:['Docket Entries','Orders']).forEach(t=>tabs.append(btn(t,()=>{view=t;render()},t===view?'on':'')));
+  (ro?['Docket Entries','Orders','Judgment & Sentence','Hearings']:['Docket Entries','Orders','Judgment & Sentence']).forEach(t=>tabs.append(btn(t,()=>{view=t;render()},t===view?'on':'')));
   const body=el('div'),linker=(t,id)=>btn('Set link',()=>form(t,{},'',id));
   if(view==='Hearings'&&ro){
     body.append(table(['Date','Time','Type','Title','Judge','Status','Notes'],db.events.filter(v=>v.case===c.number).sort((x,y)=>(x.date+x.start).localeCompare(y.date+y.start)).map(v=>[v.date,v.start,v.type,v.title,v.judge,v.status,v.notes])));
+  }else if(view==='Judgment & Sentence'){
+    judgmentTab(body,c,ro);
   }else if(view==='Orders'){
     const t=table(['Filed','Type','Party','Judge','Status','Document',''],orders.map(o=>{
       const acts=el('span');
@@ -114,6 +116,59 @@ function render(){
     if(me&&!ro)body.append(btn('New entry',()=>form('entries',{case:c.number,user:names(c)[0]})));
   }
   $('detail').replaceChildren(card,tabs,body);
+}
+const GRADES={{ site.data.grades | jsonify }};
+const CLASSES=['A felony','B felony','C felony','A misdemeanor','B misdemeanor','Infraction'];
+const LIMITS={'A felony':[330,330,5,10000],'B felony':[72,300,5,10000],'C felony':[48,240,5,5000],'A misdemeanor':[120,120,2,1000],'B misdemeanor':[96,96,2,500],'Infraction':[0,0,1,500]};
+const sentence=j=>[+j.hours?j.hours+' hours ('+j.concurrent.toLowerCase()+')':'',+j.probation?j.probation+' months probation':'',+j.fine?'$'+j.fine+' fine':''].filter(Boolean).join(', ')||'None';
+function judgmentTab(body,c,ro){
+  const rows=(db.judgments||[]).filter(j=>j.case===c.number),judge=me&&me.role==='judge';
+  body.append(rows.length?table(['Defendant','Count','Verdict','Sentence','Served','Appeal','Judge',''],rows.map(j=>{
+    const acts=el('span');
+    if(me)acts.append(btn('Update',()=>statusForm(j)));
+    if(judge&&!ro)acts.append(btn('Strike',()=>{const y=btn('Confirm strike',()=>act({action:'strike',id:j.id},m),'red'),m=el('p','','red');$('detail').replaceChildren(el('p','Strike the judgment on '+j.charge+' against '+j.user+'?'),y,' ',btn('Cancel',render),m)},'red'));
+    return [j.user,j.charge+' (Class '+j.class+')',j.verdict,sentence(j)+(j.notes?'. '+j.notes:''),j.served,j.appeal,j.judge+', '+j.date,acts];
+  })):el('p','No judgment has been entered.'));
+  if(judge&&!ro)body.append(btn('Enter judgment',()=>judgmentForm(c),'primary'));
+}
+async function act(data,m){
+  m.textContent='Saving…';
+  try{const r=await post({table:'judgments',key,...data});if(r.ok){await load();return}m.textContent=r.error}
+  catch(x){m.textContent='Could not confirm. Press Refresh to check.'}
+}
+function choice(f,name,label,options,value){
+  const s=el('fieldset');s.append(el('legend',label));
+  options.forEach((o,n)=>{const l=el('label','','opt'),r=el('input');r.type='radio';r.name=name;r.value=o;r.checked=value?o===value:!n;l.append(r,o);s.append(l)});
+  f.append(s);
+}
+function statusForm(j){
+  const f=el('form'),m=el('p','','red');
+  choice(f,'served','Sentence served',['Not served','Being served','Served'],j.served);
+  choice(f,'appeal','Appeal',['None','Pending','Affirmed','Reversed'],j.appeal);
+  f.append(el('button','Save','primary'),' ',btn('Cancel',render),m);
+  f.onsubmit=e=>{e.preventDefault();act({...Object.fromEntries(new FormData(f)),action:'sentstatus',id:j.id},m)};
+  $('detail').replaceChildren(el('h2',j.user+': '+j.charge),f);
+}
+function judgmentForm(c){
+  const f=el('form'),m=el('p','','red'),hint=el('p','','note');
+  const people=names(c).filter(n=>!/^(usa|united states)$/i.test(n));
+  choice(f,'user','Defendant',people.length?people:names(c));
+  const box=el('fieldset'),q=el('input'),sel_=el('select');box.append(el('legend','Charge'),q,sel_);q.placeholder='Filter charges…';
+  const fill=()=>{sel_.replaceChildren(...CHARGES.map(x=>x.code+' '+x.title).filter(x=>x.toLowerCase().includes(q.value.toLowerCase())).map(x=>el('option',x)));grade()};
+  sel_.name='charge';sel_.required=true;f.append(box);
+  choice(f,'class','Class of offense',CLASSES);
+  choice(f,'verdict','Verdict',['Guilty','Guilty plea','Nolo contendere','Not guilty','Dismissed']);
+  const num=(k,t)=>{const s=el('fieldset'),i=el('input');i.type='number';i.min=0;i.name=k;i.value=0;s.append(el('legend',t),i);f.append(s)};
+  num('hours','Imprisonment (hours)');num('probation','Probation (months)');num('fine','Fine ($)');
+  choice(f,'concurrent','Term runs',['Concurrent','Consecutive']);
+  choice(f,'dangerous','Dangerous special offender finding (section 3202)',['No','Yes']);
+  choice(f,'altfine','Alternative fine: twice the gain or loss (section 3301)',['No','Yes']);
+  const notes=el('fieldset'),t=el('textarea');t.name='notes';t.maxLength=500;notes.append(el('legend','Other terms (conditions, disqualification)'),t);f.append(notes,hint,el('button','Enter judgment','primary'),' ',btn('Cancel',render),m);
+  const limits=()=>{const d=new FormData(f),l=LIMITS[d.get('class')];hint.textContent='Maximum for a Class '+d.get('class')+': '+(d.get('dangerous')==='Yes'?l[1]:l[0])+' hours, '+l[2]+' months probation, $'+l[3]+' fine.'};
+  function grade(){const g=GRADES&&GRADES[sel_.value.split(' ').slice(0,2).join(' ')];if(g){const r=[...f.querySelectorAll('[name=class]')].find(x=>x.value===g[0]);if(r)r.checked=true}if(f.querySelector('[name=hours]'))limits()}
+  q.oninput=fill;sel_.onchange=grade;f.onchange=limits;fill();limits();
+  f.onsubmit=e=>{e.preventDefault();act({...Object.fromEntries(new FormData(f)),action:'save',case:c.number},m)};
+  $('detail').replaceChildren(el('h2','Enter judgment: '+c.number),f);
 }
 const LINK='Document link (leave blank if paperless)';
 const F={
@@ -293,7 +348,7 @@ async function load(){
   try{const r=key?await post({action:'read',key}):await(await fetch(url)).json();if(r.expired){signedOut();await load();$('who').textContent=r.error;return}if(!r.ok)throw 0;db=r;render()}
   catch(x){$('detail').textContent='Could not load the docket. Press Refresh.'}
 }
-function signedOut(){me=null;key='';fil=false;db={cases:[],orders:[],entries:[],events:[],filings:[],judges:[]};render()}
+function signedOut(){me=null;key='';fil=false;db={cases:[],orders:[],entries:[],events:[],judgments:[],filings:[],judges:[]};render()}
 $('login').onclick=()=>{
   if(me){post({action:'logout',key}).catch(()=>{});signedOut();load();return}
   const box=el('form'),m=el('p','','red');
