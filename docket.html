@@ -2,7 +2,7 @@
 layout: default
 title: Docket
 ---
-<div class="desk"><div class="icons"><a href="#" id="navcases"><span>🗀</span>Case Management</a><a href="#" id="navfil" style="display:none"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5"/></svg></span>Pending Filings</a><a href="#" id="navwar"><span>⚠</span>Active Warrants</a><a href="#" id="navcal"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 2v5M16 2v5M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg></span>Calendar</a><a href="#" id="navrec"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4h18v5H3zM5 9v11h14V9M9 13h6"/></svg></span>Court Records</a></div>
+<div class="desk"><div class="icons"><a href="#" id="navcases"><span>🗀</span>Case Management</a><a href="#" id="navmine" style="display:none"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>My Docket</a><a href="#" id="navfil" style="display:none"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5"/></svg></span>Pending Filings</a><a href="#" id="navwar"><span>⚠</span>Active Warrants</a><a href="#" id="navcal"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 2v5M16 2v5M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2"/></svg></span>Calendar</a><a href="#" id="navbul"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg></span>Chambers Bulletins</a><a href="#" id="navrec"><span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4h18v5H3zM5 9v11h14V9M9 13h6"/></svg></span>Court Records</a></div>
 <div class="win"><div class="bar" id="title">Case Management</div><div class="bar"><input id="q" placeholder="Case number or name" aria-label="Case number or name"><button id="search">Search</button> <button id="refresh">Refresh</button> <button id="login">Staff sign in</button> <span id="tools" hidden><button id="norder">New order</button> <button id="ncase">New case</button> </span></div>
 <div class="panes"><div class="list"><table><thead><tr><th>Case</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div><div id="detail">Loading docket…</div></div>
 <div class="bar" id="who">Public access · {{ site.title }}</div></div></div>
@@ -27,7 +27,7 @@ const $=id=>document.getElementById(id);
 const el=(t,s='',c='')=>{const e=document.createElement(t);e.textContent=s;e.className=c;return e};
 const btn=(s,fn,c='')=>{const b=el('button',s,c);b.type='button';b.onclick=fn;return b};
 const post=async d=>(await fetch(url,{method:'POST',body:new URLSearchParams(d)})).json();
-let db={cases:[],orders:[],entries:[],events:[],judgments:[],filings:[],judges:[]},me=null,key='',sel='',view='Docket Entries',warrants=false,cal=false,fil=false,done=false,cases_=false,rec=false;
+let db={cases:[],orders:[],entries:[],events:[],judgments:[],filings:[],judges:[]},me=null,key='',sel='',view='Docket Entries',warrants=false,cal=false,fil=false,done=false,cases_=false,rec=false,page='';
 const mark=o=>el('span',o.status,o.status==='Outstanding'?'red':'');
 const names=c=>(c.parties||'').split(',').map(x=>x.trim()).filter(Boolean);
 const hidden=c=>c.sealed==='Yes'&&!me;
@@ -61,8 +61,11 @@ function render(){
   $('login').textContent=me?'Sign out':'Staff sign in';
   const c=db.cases.find(x=>x.number===sel);
   $('navfil').style.display=me?'block':'none';
+  $('navmine').style.display=me?'block':'none';
+  if(!me&&page==='mine')page='';
   if(!me)fil=false;
-  document.querySelector('.list').style.display=cal||warrants||fil?'none':'';
+  document.querySelector('.list').style.display=cal||warrants||fil||page?'none':'';
+  if(page){if(page==='mine')myDocket();else bulletins();return}
   if(fil){pending();return}
   if(cal){calendar();return}
   if(warrants){
@@ -338,6 +341,49 @@ async function caseAction(action,c){
     await load();$('who').textContent=action==='archive'?c.number+' moved to Court Records.':action==='restore'?c.number+' restored to the docket.':'Seal updated.';
   }catch(x){$('who').textContent='Could not confirm. Press Refresh.'}
 }
+function section(t,head,rows){return [el('h2',t+' ('+rows.length+')'),rows.length?table(head,rows):el('p','Nothing to show.')]}
+function openButton(number){
+  return btn('Open case',()=>{const c=db.cases.find(x=>x.number===number);if(!c)return;page='';cal=false;rec=c.archived==='Yes';sel=number;render()});
+}
+function myDocket(){
+  $('title').textContent='My Docket';
+  // Judges see their own matters; clerks see the whole court
+  const judge=me.role==='judge',today=iso(new Date());
+  const cases=db.cases.filter(c=>c.archived!=='Yes'&&(!judge||c.judge===me.name)),mine=cases.map(c=>c.number);
+  const hearings=(db.events||[]).filter(v=>v.date>=today&&!/Cancelled|Completed/.test(v.status)&&(!judge||v.judge===me.name||mine.includes(v.case))).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  // New cases without a judge are shown to everyone so they get picked up
+  const filings=(db.filings||[]).filter(f=>(f.status==='Pending'||f.status==='Held in abeyance')&&(!judge||mine.includes(f.case)||(f.newcase==='Yes'&&(!f.judge||f.judge===me.name))));
+  const warrants_=db.orders.filter(o=>o.status==='Outstanding'&&/warrant$/i.test(o.type)&&(!judge||o.judge===me.name||mine.includes(o.case)));
+  $('detail').replaceChildren(
+    ...section(judge?'My assigned cases':'Active cases',['Case','Name','Status','Judge',''],cases.map(c=>[c.number,c.name,c.status,c.judge,openButton(c.number)])),
+    ...section('Upcoming hearings',['Date','Time','Type','Title','Case',''],hearings.map(v=>[v.date,v.start,v.type,v.title,v.case,v.case?openButton(v.case):' '])),
+    ...section('Filings awaiting review',['Received','Filer','Case','Type','Status',''],filings.map(f=>[f.date,f.username,f.case,f.type,f.status,btn('Review',()=>{page='';fil=true;done=false;cases_=f.newcase==='Yes';if(cases_)openCase(f);else review(f);document.querySelector('.list').style.display='none'})])),
+    ...section('Outstanding warrants',['Type','Subject','Case','Issued',''],warrants_.map(o=>[o.type,o.user,o.case,o.filed,openButton(o.case)])));
+}
+function bulletins(){
+  $('title').textContent='Chambers Bulletins';
+  const list=db.bulletins||[],body=el('div');
+  if(me&&me.role==='judge')body.append(btn('Edit my bulletin',()=>bulletinForm(list.find(b=>b.judge===me.name)||{}),'primary'));
+  list.forEach(b=>{
+    const card=el('div','','card'),info=el('div');info.style.flex=1;info.style.whiteSpace='pre-line';
+    info.append(el('strong','Chambers of Judge '+b.judge),el('div','Last updated '+b.updated));
+    [['Court hours',b.hours],['Courtroom rules',b.rules],['Standing orders',b.orders]].forEach(([t,v])=>{if(v)info.append(el('h2',t),el('div',v))});
+    card.append(info);body.append(card);
+  });
+  if(!list.length)body.append(el('p','No bulletins have been posted.'));
+  $('detail').replaceChildren(body);
+}
+function bulletinForm(b){
+  const f=el('form'),m=el('p','','red');
+  [['hours','Court hours'],['rules','Courtroom rules'],['orders','Standing orders (text or a document link)']].forEach(([k,t])=>{
+    const s=el('fieldset'),i=el('textarea');i.name=k;i.rows=6;i.maxLength=1000;i.value=b[k]||'';s.append(el('legend',t),i);f.append(s);
+  });
+  f.append(el('button','Post bulletin','primary'),' ',btn('Cancel',render),m);
+  f.onsubmit=async e=>{e.preventDefault();m.textContent='Saving…';
+    try{const r=await post({...Object.fromEntries(new FormData(f)),action:'bulletin',table:'bulletins',key});if(r.ok){await load();return}m.textContent=r.error}
+    catch(x){m.textContent='Could not confirm. Press Refresh to check.'}};
+  $('detail').replaceChildren(f);
+}
 async function vacate(ref){
   $('who').textContent='Vacating '+ref+'…';
   try{const r=await post({action:'vacate',table:'orders',ref,key});if(r.ok)await load();else $('who').textContent=r.error}
@@ -348,7 +394,7 @@ async function load(){
   try{const r=key?await post({action:'read',key}):await(await fetch(url)).json();if(r.expired){signedOut();await load();$('who').textContent=r.error;return}if(!r.ok)throw 0;db=r;render()}
   catch(x){$('detail').textContent='Could not load the docket. Press Refresh.'}
 }
-function signedOut(){me=null;key='';fil=false;db={cases:[],orders:[],entries:[],events:[],judgments:[],filings:[],judges:[]};render()}
+function signedOut(){me=null;key='';fil=false;db={cases:[],orders:[],entries:[],events:[],judgments:[],filings:[],judges:[],bulletins:[]};render()}
 $('login').onclick=()=>{
   if(me){post({action:'logout',key}).catch(()=>{});signedOut();load();return}
   const box=el('form'),m=el('p','','red');
@@ -364,7 +410,7 @@ $('login').onclick=()=>{
   $('detail').replaceChildren(box);
 };
 $('norder').onclick=()=>{const c=db.cases.find(x=>x.number===sel);if(c&&!warrants&&!cal&&!fil)form('orders',{case:c.number,user:names(c)[0]});else $('who').textContent='Open a case first.'};
-$('ncase').onclick=()=>form('cases');
+$('ncase').onclick=()=>{page='';form('cases')};
 $('navcases').onclick=e=>{e.preventDefault();warrants=cal=fil=false;render()};
 $('navwar').onclick=e=>{e.preventDefault();cal=fil=false;warrants=true;render()};
 $('navcal').onclick=e=>{e.preventDefault();warrants=fil=false;cal=true;render()};
@@ -372,8 +418,10 @@ $('navfil').onclick=e=>{e.preventDefault();warrants=cal=false;fil=true;load()};
 document.querySelector('.icons').addEventListener('click',e=>{
   const id=e.target.closest('a')?.id;if(!id)return;
   if(rec!==(id==='navrec'))sel='';rec=id==='navrec';
+  page=id==='navmine'?'mine':id==='navbul'?'bul':'';
 },true);
 $('navrec').onclick=e=>{e.preventDefault();warrants=cal=fil=false;view='Docket Entries';render()};
-$('search').onclick=()=>{const m=found()[0];if(m){sel=m.number;warrants=cal=fil=false}render()};
+for(const n of ['navmine','navbul'])$(n).onclick=e=>{e.preventDefault();warrants=cal=fil=false;load()};
+$('search').onclick=()=>{page='';const m=found()[0];if(m){sel=m.number;warrants=cal=fil=false}render()};
 $('q').oninput=list;$('refresh').onclick=()=>{if(!cal&&!warrants&&!fil){sel='';view='Docket Entries';$('q').value=''}load()};load();
 </script>
