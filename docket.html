@@ -31,7 +31,12 @@ let db={cases:[],orders:[],entries:[],events:[],filings:[],judges:[]},me=null,ke
 const mark=o=>el('span',o.status,o.status==='Outstanding'?'red':'');
 const names=c=>(c.parties||'').split(',').map(x=>x.trim()).filter(Boolean);
 const hidden=c=>c.sealed==='Yes'&&!me;
-const title=c=>hidden(c)?'Sealed Case':c.number+' '+c.name;
+// Records are cited as: Smith v. Jones, No. 1:26-cv-0001 (D.D.C. Dec. 10, 2026)
+const MONTHS=['Jan.','Feb.','Mar.','Apr.','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.'];
+const caption=c=>c.name.replace(/^(USA|U\.?S\.?A?\.?|United States of America)(?= v\.? )/i,'United States');
+const court=c=>{const [y,m,n]=(c.recorded||'').split('-').map(Number);return ', No. '+c.number.replace(/^\d+:/,'')+(c.cite?', '+c.cite:'')+' (D.D.C.'+(y&&m&&n?' '+MONTHS[m-1]+' '+n+', '+y:'')+')'};
+const heading=c=>{const h=el('strong');if(c.archived==='Yes')h.append(el('em',caption(c)),court(c));else h.textContent=c.name;return h};
+const title=c=>hidden(c)?'Sealed Case':c.archived==='Yes'?caption(c)+court(c):c.number+' '+c.name;
 const doc=u=>{if(!/^https:\/\//i.test(u||''))return '';const a=el('a','View document');a.href=u;a.target='_blank';a.rel='noopener';return a};
 function table(head,rows){
   const t=el('table'),h=el('tr');head.forEach(x=>h.append(el('th',x)));t.append(h);
@@ -43,7 +48,8 @@ function list(){
   $('rows').replaceChildren(...found().map(c=>{
     const tr=el('tr','',c.number===sel?'on':'');tr.dataset.u=c.number;tr.tabIndex=0;
     const td=el('td');
-    if(hidden(c))td.append(el('strong','Sealed Case'));else td.append(el('strong',c.number),el('div',c.name+(c.sealed==='Yes'?' (sealed)':'')));
+    if(hidden(c))td.append(el('strong','Sealed Case'));else if(c.archived==='Yes')td.append(heading(c),el('div','Unreported'+(c.sealed==='Yes'?' (sealed)':'')));
+    else td.append(el('strong',c.number),el('div',c.name+(c.sealed==='Yes'?' (sealed)':'')));
     tr.append(td,el('td',hidden(c)?'Sealed':c.status));
     tr.onclick=tr.onkeydown=()=>{sel=c.number;warrants=cal=fil=false;render()};return tr;
   }));
@@ -73,7 +79,7 @@ function render(){
   const card=el('div','','card'),facts=el('div','','facts'),info=el('div');
   [['Case number',c.number],['Status',c.status],['Filed',c.filed],['Parties',c.parties],['Judge',c.judge],['Sealed',c.sealed||'No'],['Notes',c.notes]]
     .forEach(([k,v])=>facts.append(el('b',k),el('span',v||'—')));
-  info.append(el('strong',c.name),facts);info.style.flex=1;card.append(info);
+  info.append(heading(c),facts);if(c.archived==='Yes')facts.before(el('div','Unreported'));info.style.flex=1;card.append(info);
   if(me&&!ro)card.append(btn('Edit case',()=>form('cases',c,c.number)));
   if(me&&!ro&&c.status==='Closed')card.append(btn('Transfer to Court Records',()=>caseAction('archive',c),'primary'));
   if(me&&ro)card.append(btn('Restore to docket',()=>caseAction('restore',c)),btn(c.sealed==='Yes'?'Unseal':'Seal',()=>caseAction('seal',c)));
