@@ -6,7 +6,7 @@
 <header><div class="wrap brand"><img src="{{ '/assets/emblem.png' | relative_url }}" alt="">
 <div><div>UNITED STATES DISTRICT COURT</div><a href="{{ '/' | relative_url }}">{{ site.title }}</a>
 <div class="small">{{ site.chief_judge }}, Chief Judge | {{ site.clerk }}, Clerk of Court</div></div></div></header>
-<nav class="wrap">{% assign links = "Home:/,Docket:/docket.html,Attorney Help:/attorneys.html,Pro Se Help:/prose.html,E-Filing:/filing.html,Rules:/rules.html,Judges:/judges.html,In the News:/news.html" | split: "," %}{% for l in links %}{% assign p = l | split: ":" %}<a href="{{ p[1] | relative_url }}">{{ p[0] }}</a>{% endfor %}</nav>
+<nav class="wrap">{% assign links = "Home:/,Docket:/docket.html,Attorney Help:/attorneys.html,Pro Se Help:/prose.html,E-Filing:/filing.html,Forms:/forms.html,Rules:/rules.html,Judges:/judges.html,In the News:/news.html" | split: "," %}{% for l in links %}{% assign p = l | split: ":" %}<a href="{{ p[1] | relative_url }}">{{ p[0] }}</a>{% endfor %}</nav>
 <main class="wrap">{% unless page.url == "/" %}<h1>{{ page.title }}</h1>{% endunless %}{{ content }}
 <footer>{{ site.tagline }}. Not affiliated with any real court or government.</footer></main>
 </body></html>
