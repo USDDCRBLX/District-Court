@@ -1,0 +1,42 @@
+---
+layout: default
+title: Search
+---
+<p id="status" role="status">Type in the search box above.</p>
+<div id="results"></div>
+<script>
+const url={{ site.filing_endpoint | jsonify }};
+const pages=[['Home','{{ "/" | relative_url }}'],['Docket','{{ "/docket.html" | relative_url }}'],['Attorney Information','{{ "/attorneys.html" | relative_url }}'],['Pro Se Help','{{ "/prose.html" | relative_url }}'],['E-Filing','{{ "/filing.html" | relative_url }}'],['Forms Library','{{ "/forms.html" | relative_url }}'],['Rules','{{ "/rules.html" | relative_url }}'],['Judges','{{ "/judges.html" | relative_url }}'],['In the News','{{ "/news.html" | relative_url }}']];
+// The form names are drawn by a script on that page, so they are listed here
+const extra={'Forms Library':'Complaint (Civil), Complaint (Criminal), Criminal Information, Motion, Response or Reply, Notice of Appearance, Affidavit, Notice of Appeal templates'};
+const q=(new URLSearchParams(location.search).get('q')||'').trim();
+const $=id=>document.getElementById(id);
+function add(title,link,text){
+  const d=document.createElement('p'),a=document.createElement('a'),s=document.createElement('div');
+  a.href=link;a.textContent=title;s.textContent=text;d.append(a,s);$('results').append(d);
+}
+const words=q.toLowerCase().split(/\s+/).filter(Boolean);
+const matches=t=>words.every(w=>t.toLowerCase().includes(w));
+const snippet=t=>{const i=Math.max(0,t.toLowerCase().indexOf(words[0])-60);return (i?'…':'')+t.slice(i,i+180)+(t.length>i+180?'…':'')};
+async function search(){
+  const box=document.querySelector('.sitesearch input');if(box)box.value=q;
+  if(!words.length)return;
+  $('status').textContent='Searching…';
+  let found=0;
+  const docs=await Promise.all(pages.map(async([name,link])=>{
+    try{const r=await fetch(link);if(!r.ok)return null;
+      const main=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('main');
+      main.querySelectorAll('script,style,footer').forEach(x=>x.remove());
+      return [name,link,(main.textContent+' '+(extra[name]||'')).replace(/\s+/g,' ').trim()];
+    }catch(x){return null}
+  }));
+  docs.filter(d=>d&&matches(d[0]+' '+d[2])).forEach(d=>{found++;add(d[0],d[1],snippet(d[2]))});
+  // Public cases only: the public feed leaves sealed details out
+  try{
+    const data=await(await fetch(url)).json();
+    data.cases.filter(c=>c.sealed!=='Yes'&&matches(c.number+' '+c.name+' '+c.parties)).forEach(c=>{found++;add('Case: '+c.name,pages[1][1],c.number+' · '+c.status+(c.archived==='Yes'?' · in Court Records':'')+'. Search the number in the docket.')});
+  }catch(x){}
+  $('status').textContent=found+' result'+(found===1?'':'s')+' for “'+q+'”';
+}
+search();
+</script>
