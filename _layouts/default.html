@@ -3,17 +3,6 @@
 <title>{{ page.title }} | {{ site.title }}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather&family=Open+Sans:wght@400;700&display=swap">
 <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}"></head><body>
-<form class="sitesearch" action="{{ '/search.html' | relative_url }}" role="search">
-  <input name="q" type="search" aria-label="Search this site" required>
-  <button>Search</button>
-</form>
-<style>
-header{position:relative}
-.sitesearch{position:absolute;top:62px;right:max(16px,calc(50% - 535px));display:flex;gap:4px;align-items:center}
-.sitesearch input{width:180px;height:32px;margin:0;padding:4px 8px 4px 34px;border:1px solid #ccc;border-radius:4px;background:#eee url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2.5'%3E%3Ccircle cx='14' cy='9' r='6'/%3E%3Cpath d='M10 13l-7 8'/%3E%3C/svg%3E") 9px center/17px no-repeat;color:#222}
-.sitesearch button{height:28px;padding:0 5px;border:0;border-radius:4px;background:#9b8248;color:#fff;font:14px "Open Sans",Arial,sans-serif;cursor:pointer}
-@media(max-width:1050px){.sitesearch{position:static;justify-content:center;padding:0 10px 10px}}
-</style>
 <header><div class="wrap brand"><img src="{{ '/assets/emblem.png' | relative_url }}" alt="">
 <div><div>UNITED STATES DISTRICT COURT</div><a href="{{ '/' | relative_url }}">{{ site.title }}</a>
 <div class="small">{{ site.chief_judge }}, Chief Judge | {{ site.clerk }}, Clerk of Court</div></div></div></header>
