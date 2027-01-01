@@ -1,0 +1,72 @@
+---
+layout: default
+title: Forms Library
+---
+<p>Choose a form, press <strong>Copy</strong>, paste it into a Google Doc and replace everything in [brackets]. Then share the document so anyone with the link can view it, and file it through <a href="{{ '/filing.html' | relative_url }}">E-Filing</a>.</p>
+<div id="forms"></div>
+<style>#forms details{border:1px solid #ccc;margin-bottom:10px;padding:10px 14px}#forms summary{cursor:pointer;font-weight:700}
+#forms pre{white-space:pre-wrap;font:14px/1.6 "Times New Roman",serif;border:1px solid #ddd;padding:16px;margin:10px 0}
+#forms button{margin:0 6px 0 0}#forms button[aria-pressed="true"]{background:#003366;color:#fff}</style>
+<script>
+const caption=(number,left,right,title)=>`UNITED STATES DISTRICT COURT
+FOR THE DISTRICT OF COLUMBIA
+
+${left},
+        Plaintiff,
+    v.                                  Case No. ${number}
+${right},
+        ${left==='United States'||/-cr-/.test(number)?'Defendant':'Respondent'}.
+
+${title}
+`;
+const end=(role,name,date)=>`
+Respectfully submitted,
+
+/s/ ${name}
+${role}
+Date: ${date}
+
+For RXUSA Roblox roleplay use only. Not a real court document.`;
+
+// v holds the values: [blank, completed example]
+const civil=['[leave blank for a new case]','[Your username]','[Other party]','[Your name]','[Date]'];
+const civilEx=['26-cv-0001','ExampleSmith','ExampleJones','ExampleSmith','January 1, 2027'];
+const crim=['[leave blank for a new case]','United States','[Defendant]','[Your name]','[Date]'];
+const crimEx=['26-cr-0001','United States','ExampleJones','ExampleProsecutor','January 1, 2027'];
+const forms=[
+['Complaint (Civil)','Starts a civil case.',civil,civilEx,'COMPLAINT',
+ ['1. Parties. [Who you are and who you are suing.]\n2. Jurisdiction. [Why this court can hear the case.]\n3. Facts. [What happened, when and where, in numbered points.]\n4. Claim. [The rule or right that was broken.]\n5. Relief. Plaintiff asks the Court to [what you want].',
+  '1. Parties. Plaintiff ExampleSmith owns a shop. Respondent ExampleJones rented space in it.\n2. Jurisdiction. The events took place within the District.\n3. Facts. On December 20, 2026, the Respondent agreed to pay $500 in rent and has not paid.\n4. Claim. Breach of contract.\n5. Relief. Plaintiff asks the Court to order payment of $500.'],'Plaintiff'],
+['Complaint (Criminal)','Sets out the facts supporting a criminal charge.',crim,crimEx,'CRIMINAL COMPLAINT',
+ ['I, the complainant, state that the following is true.\n\nCharge: [section number and title]\nDate and place: [when and where]\nProbable cause: [what happened and how you know].',
+  'I, the complainant, state that the following is true.\n\nCharge: § 1822 Disorderly Conduct\nDate and place: December 28, 2026, courthouse lobby\nProbable cause: I saw the Defendant shout at visitors and refuse two requests to stop.'],'Complainant'],
+['Criminal Information','The prosecutor’s formal charging document.',crim,crimEx,'INFORMATION',
+ ['The United States Attorney charges:\n\nCOUNT ONE\n[Section number and title]\nOn or about [date], at [place], the Defendant did [describe each act].',
+  'The United States Attorney charges:\n\nCOUNT ONE\n§ 1822 Disorderly Conduct\nOn or about December 28, 2026, at the courthouse lobby, the Defendant did shout at visitors and refuse to stop.'],'Attorney for the United States'],
+['Motion','Asks the Court to do something in an existing case.',['[Case number]','[Plaintiff]','[Other party]','[Your name]','[Date]'],civilEx,'MOTION TO [WHAT YOU WANT]',
+ ['[Your side] moves the Court to [request].\n\nGrounds:\n1. [Reason]\n2. [Reason]\n\n[Your side] asks the Court to grant this motion.',
+  'Plaintiff moves the Court to extend the response deadline by three days.\n\nGrounds:\n1. A key witness is unavailable until January 3.\n2. The other side will not be harmed.\n\nPlaintiff asks the Court to grant this motion.'],'Counsel for [party]'],
+['Response or Reply','Answers a motion or other filing.',['[Case number]','[Plaintiff]','[Other party]','[Your name]','[Date]'],civilEx,'RESPONSE TO [NAME OF FILING]',
+ ['[Your side] [opposes / does not oppose] the filing dated [date] because:\n1. [Reason]\n2. [Reason]\n\n[Your side] asks the Court to [result].',
+  'Respondent opposes the motion dated January 1, 2027, because:\n1. The witness gave no reason for being unavailable.\n2. The case has already been delayed once.\n\nRespondent asks the Court to deny the motion.'],'Counsel for [party]'],
+['Notice of Appearance','Tells the Court you represent a party.',['[Case number]','[Plaintiff]','[Other party]','[Your name]','[Date]'],crimEx,'NOTICE OF APPEARANCE',
+ ['Please enter my appearance as counsel for [party] in this case.','Please enter my appearance as counsel for the Defendant, ExampleJones, in this case.'],'Attorney'],
+['Affidavit','A sworn statement of facts.',['[Case number]','[Plaintiff]','[Other party]','[Your name]','[Date]'],civilEx,'AFFIDAVIT OF [YOUR NAME]',
+ ['I, [name], state under penalty of perjury:\n1. [Fact you know yourself]\n2. [Fact]','I, ExampleSmith, state under penalty of perjury:\n1. I signed the rental agreement with ExampleJones.\n2. I have not received any payment.'],'Affiant'],
+['Notice of Appeal','Appeals a decision of this Court.',['[Case number]','[Plaintiff]','[Other party]','[Your name]','[Date]'],crimEx,'NOTICE OF APPEAL',
+ ['[Your side] appeals the [judgment or order] entered on [date].','The Defendant appeals the judgment entered on December 31, 2026.'],'Counsel for [party]']];
+
+const el=(t,s='')=>{const e=document.createElement(t);e.textContent=s;return e};
+forms.forEach(([name,use,blank,example,title,body,role])=>{
+  const text=i=>{const v=i?example:blank;return caption(v[0],v[1],v[2],i?title.replace('[WHAT YOU WANT]','EXTEND TIME').replace('[NAME OF FILING]','MOTION').replace('[YOUR NAME]',v[3].toUpperCase()):title)+'\n'+body[i]+'\n'+end(i?role.replace('[party]',role==='Attorney'?'Defendant':'the party'):role,v[3],v[4])};
+  let shown=0;
+  const box=el('details'),pre=el('pre',text(0)),msg=el('span');msg.setAttribute('role','status');
+  const button=(label,fn)=>{const b=el('button',label);b.type='button';b.onclick=fn;return b};
+  const tabs=['Blank template','Completed example'].map((label,i)=>button(label,()=>{shown=i;pre.textContent=text(i);msg.textContent='';tabs.forEach((t,n)=>t.setAttribute('aria-pressed',n===i))}));
+  tabs.forEach((t,n)=>t.setAttribute('aria-pressed',n===0));
+  const copy=button('Copy',async()=>{try{await navigator.clipboard.writeText(pre.textContent);msg.textContent='Copied.'}catch(x){msg.textContent='Select the text and press Ctrl + C.'}});
+  const save=button('Download',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([pre.textContent],{type:'text/plain'}));a.download=name+(shown?' example':'')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+  box.append(el('summary',name),el('p',use),...tabs,pre,copy,save,msg);
+  document.getElementById('forms').append(box);
+});
+</script>
