@@ -1,0 +1,7 @@
+# Replace these placeholders with your court's history
+cases:
+  - { title: "Case name and citation", note: "Why the case matters." }
+judges:
+  - { name: "Username", role: "Chief Judge", served: "Month Year to Month Year" }
+milestones:
+  - { date: "December 2026", event: "Court website launched." }
