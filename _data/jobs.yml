@@ -1,0 +1,4 @@
+# Edit, add or remove openings. Set open: false to hide one
+- { title: "Court Clerk", open: true, about: "Manages filings, the docket and the calendar." }
+- { title: "Magistrate Judge", open: true, about: "Handles warrants, arraignments and early hearings." }
+- { title: "Bailiff", open: true, about: "Keeps order in the courtroom." }
