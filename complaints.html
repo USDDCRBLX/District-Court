@@ -1,0 +1,23 @@
+---
+layout: default
+title: Complaints and Feedback
+---
+<p>Your message goes privately to the Chief Judge. Use in-game names only, and never enter real personal information.</p>
+<form id="c">
+<input type="hidden" name="action" value="complaint">
+<label>Type<select name="type"><option>Complaint about court staff</option><option>Suggestion</option><option>Website problem</option><option>Other feedback</option></select></label>
+<label>Your Roblox or Discord username (leave blank to stay anonymous)<input name="username" maxlength="40"></label>
+<label>Who it concerns, if anyone<input name="about" maxlength="100"></label>
+<label>Details<textarea name="details" rows="8" required maxlength="1000"></textarea></label>
+<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button>Send</button><p id="msg" role="status"></p></form>
+<script>
+const url={{ site.filing_endpoint | jsonify }},c=document.getElementById('c'),msg=document.getElementById('msg');
+c.onsubmit=async e=>{
+  e.preventDefault();const b=c.querySelector('button');b.disabled=true;msg.textContent='Sending…';
+  try{const r=await(await fetch(url,{method:'POST',body:new URLSearchParams(new FormData(c))})).json();
+    if(!r.ok)throw 0;c.reset();msg.textContent='Sent to the Chief Judge.'}
+  catch(x){msg.textContent='Could not confirm it was sent. Wait a minute, then try again.'}
+  b.disabled=false;
+};
+</script>

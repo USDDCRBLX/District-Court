@@ -1,0 +1,11 @@
+---
+layout: default
+title: Court History
+---
+{% assign h = site.data.history %}
+<h2>Notable cases</h2>
+{% for x in h.cases %}<p><strong>{{ x.title }}</strong><br>{{ x.note }}</p>{% endfor %}
+<h2>Former judges</h2>
+<div class="scroll"><table><tr><th>Name</th><th>Role</th><th>Served</th></tr>{% for x in h.judges %}<tr><td>{{ x.name }}</td><td>{{ x.role }}</td><td>{{ x.served }}</td></tr>{% endfor %}</table></div>
+<h2>Milestones</h2>
+<ul>{% for x in h.milestones %}<li><strong>{{ x.date }}:</strong> {{ x.event }}</li>{% endfor %}</ul>
