@@ -6,7 +6,7 @@ title: Search
 <div id="results"></div>
 <script>
 const url={{ site.filing_endpoint | jsonify }};
-const pages=[['Home','{{ "/" | relative_url }}'],['Docket','{{ "/docket.html" | relative_url }}'],['Attorney Information','{{ "/attorneys.html" | relative_url }}'],['Pro Se Help','{{ "/prose.html" | relative_url }}'],['E-Filing','{{ "/filing.html" | relative_url }}'],['Forms Library','{{ "/forms.html" | relative_url }}'],['Rules','{{ "/rules.html" | relative_url }}'],['Judges','{{ "/judges.html" | relative_url }}'],['In the News','{{ "/news.html" | relative_url }}']];
+const pages=[['Home','{{ "/" | relative_url }}'],['Docket','{{ "/docket.html" | relative_url }}'],['Attorney Information','{{ "/attorneys.html" | relative_url }}'],['Pro Se Help','{{ "/prose.html" | relative_url }}'],['E-Filing','{{ "/filing.html" | relative_url }}'],['Forms Library','{{ "/forms.html" | relative_url }}'],['Rules','{{ "/rules.html" | relative_url }}'],['Judges','{{ "/judges.html" | relative_url }}'],['Legal Glossary','{{ "/glossary.html" | relative_url }}'],['Jobs and Vacancies','{{ "/jobs.html" | relative_url }}'],['In the News','{{ "/news.html" | relative_url }}']];
 // The form names are drawn by a script on that page, so they are listed here
 const extra={'Forms Library':'Complaint (Civil), Complaint (Criminal), Criminal Information, Motion, Response or Reply, Notice of Appearance, Affidavit, Notice of Appeal templates'};
 const q=(new URLSearchParams(location.search).get('q')||'').trim();

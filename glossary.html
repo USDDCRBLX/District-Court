@@ -1,0 +1,35 @@
+---
+layout: default
+title: Legal Glossary
+---
+<input id="g" type="search" placeholder="Filter terms…" aria-label="Filter terms">
+<dl>
+<div class="term"><dt><strong>Abeyance</strong></dt><dd>A matter put on hold until later.</dd></div>
+<div class="term"><dt><strong>Acquittal</strong></dt><dd>A finding that the defendant is not guilty.</dd></div>
+<div class="term"><dt><strong>Affidavit</strong></dt><dd>A written statement of facts sworn to be true.</dd></div>
+<div class="term"><dt><strong>Appeal</strong></dt><dd>A request for a higher court to review a decision.</dd></div>
+<div class="term"><dt><strong>Arraignment</strong></dt><dd>The hearing where a defendant hears the charges and enters a plea.</dd></div>
+<div class="term"><dt><strong>Complaint</strong></dt><dd>The document that starts a case or sets out a charge.</dd></div>
+<div class="term"><dt><strong>Concurrent</strong></dt><dd>Sentences served at the same time.</dd></div>
+<div class="term"><dt><strong>Consecutive</strong></dt><dd>Sentences served one after another.</dd></div>
+<div class="term"><dt><strong>Continuance</strong></dt><dd>A postponement of a hearing.</dd></div>
+<div class="term"><dt><strong>Criminal information</strong></dt><dd>A formal charge filed by a prosecutor.</dd></div>
+<div class="term"><dt><strong>Defendant</strong></dt><dd>The person accused or sued.</dd></div>
+<div class="term"><dt><strong>Dismissal</strong></dt><dd>The Court ending a case or charge without a conviction.</dd></div>
+<div class="term"><dt><strong>Docket</strong></dt><dd>The official list of a case’s filings and events.</dd></div>
+<div class="term"><dt><strong>Motion</strong></dt><dd>A request asking the Court to do something.</dd></div>
+<div class="term"><dt><strong>Nolo contendere</strong></dt><dd>A plea accepting punishment without admitting guilt.</dd></div>
+<div class="term"><dt><strong>Plaintiff</strong></dt><dd>The side that brings the case.</dd></div>
+<div class="term"><dt><strong>Probable cause</strong></dt><dd>Reasonable grounds to believe an offence happened.</dd></div>
+<div class="term"><dt><strong>Probation</strong></dt><dd>A sentence served in the community under conditions.</dd></div>
+<div class="term"><dt><strong>Pro se</strong></dt><dd>Representing yourself without an attorney.</dd></div>
+<div class="term"><dt><strong>Respondent</strong></dt><dd>The side answering a civil case or petition.</dd></div>
+<div class="term"><dt><strong>Sealed</strong></dt><dd>Hidden from the public by order of the Court.</dd></div>
+<div class="term"><dt><strong>Sentence</strong></dt><dd>The punishment given after a conviction.</dd></div>
+<div class="term"><dt><strong>Subpoena</strong></dt><dd>An order to appear or to hand over evidence.</dd></div>
+<div class="term"><dt><strong>Vacate</strong></dt><dd>To cancel an order or warrant.</dd></div>
+<div class="term"><dt><strong>Warrant</strong></dt><dd>A judge’s written permission to arrest or search.</dd></div>
+</dl>
+<script>
+document.getElementById('g').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.term').forEach(t=>t.hidden=!t.textContent.toLowerCase().includes(q))};
+</script>

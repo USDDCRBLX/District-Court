@@ -1,0 +1,28 @@
+---
+layout: default
+title: Jobs and Vacancies
+---
+{% assign jobs = site.data.jobs | where: "open", true %}
+{% for j in jobs %}<div class="panel" style="margin-bottom:12px"><h2>{{ j.title }}</h2><p>{{ j.about }}</p></div>{% endfor %}
+{% if jobs.size == 0 %}<p>There are no openings at the moment.</p>{% else %}
+<h2>Apply</h2>
+<p>Use in-game and Discord names only. Never enter real personal information.</p>
+<form id="a">
+<input type="hidden" name="action" value="apply">
+<label>Position<select name="position">{% for j in jobs %}<option>{{ j.title }}</option>{% endfor %}</select></label>
+<label>Roblox username<input name="username" required maxlength="40"></label>
+<label>Discord username<input name="discord" required maxlength="40"></label>
+<label>Relevant experience<textarea name="experience" required maxlength="1000"></textarea></label>
+<label>Why do you want the role?<textarea name="why" required maxlength="1000"></textarea></label>
+<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button>Send application</button><p id="msg" role="status"></p></form>
+<script>
+const url={{ site.filing_endpoint | jsonify }},a=document.getElementById('a'),msg=document.getElementById('msg');
+a.onsubmit=async e=>{
+  e.preventDefault();const b=a.querySelector('button');b.disabled=true;msg.textContent='Sending…';
+  try{const r=await(await fetch(url,{method:'POST',body:new URLSearchParams(new FormData(a))})).json();
+    if(!r.ok)throw 0;a.reset();msg.textContent='Application sent. Court staff will contact you on Discord.'}
+  catch(x){msg.textContent='Could not confirm the application. Wait a minute, then try again.'}
+  b.disabled=false;
+};
+</script>{% endif %}
